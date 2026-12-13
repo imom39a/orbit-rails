@@ -1,32 +1,48 @@
 # Orbit Rails
 
-A local 3D marble run for practicing math. Open index.html in Chromium with WebGL enabled. Everything needed for play is included. Speech depends on the browser's available voices.
+Build a chain reaction with Pip, send a marble through a space station and launch a rocket. The campaign has 57 hands-on missions. Free Build lets you experiment on a separate board.
 
-On this machine, use Super + Space → Game Vibes → Orbit Rails, or run `omarchy-games-vibes-launch orbit-rails`. Use the same launcher each time because browser storage is separate for each origin. To update an existing Game Vibes installation after editing, copy index.html, icon.svg, three.min.js and the woff2 file into ~/Games/vibes/orbit-rails/.
+## Start playing
 
-## How to play
+Open **Super + Space → Game Vibes → Orbit Rails**. Choose **Show me** to watch Pip model a build. Pip returns your pieces afterwards so you can try it yourself. Tap the robot to hear the instruction again.
 
-Tap the speaker beside a question to hear it. Tap stars to count them in any order. Select an answer by clicking a number or using the arrow keys and Space. Escape pauses. Q from pause returns to Game Vibes. M toggles sound.
+For the first flight, place three dominoes. Run a chain with a gap and watch where it stops. Fill the gap and launch. Let the child explain what changed before going on. A short session with one idea is enough.
 
-A correct choice sends the marble down the track. An incorrect choice gives a hint and another try. No timers. After five solves, fewer than three independent solves suggests repeating the level. Choose Next level to move on anyway. The map switches topics at any time between launches. Switching topics starts a new five-puzzle round and keeps accumulated scores.
+- **Map** opens all worlds. A check means a finished launch, including launches after watching Pip. It does not certify mastery.
+- **Build** opens the workshop. Start at the red marble, select rail, domino or boost, then tap adjoining squares. Revisit a square to trim the path. Test partial runs or reach the finish. Clear and undo let you try another idea. **Lessons** brings you back.
+- Drag the background to rotate, scroll to zoom and tap the camera for a second angle. Arrow keys cycle build spots, Enter activates a spot, Space runs, Backspace undoes, M toggles audio, Esc pauses. Q at pause returns to Game Vibes.
+- Choose **Restart mission** under pause for a fresh attempt. Each mission's unfinished layout, completed launches and the workshop are saved locally in the browser. Use the same launcher each time. The earlier quiz save is separate.
 
-## Playing together
+## Parent guide
 
-Start with a five-question round. Ask “How did you know?” before launching. Let the child show the same idea with real dominoes. Try building two rows of three, then three rows of two. What changes? What stays the same?
+First demonstrate, then let the child experiment, then change the materials and see if the idea transfers. Asking for a prediction before a run often reveals more than a completed launch.
 
-| Levels | Focus | Try together |
+| World | Lessons | Try away from the screen |
 | --- | --- | --- |
-| 1–2 | Count and compare | Move the same stars into a different arrangement. Does the count change? |
-| 3–5 | Join, take away and find a missing part | Hide part of a group under a cup. How many are hidden? |
-| 6 | Patterns | Explain the rule and predict two more numbers. |
-| 7–8 | Equal groups and sharing | Make equal piles and check by adding them back together. |
-| 9–11 | Work backwards, count routes, solve sum and difference clues | Draw every route or make two towers with a fixed difference. |
-| 12 | Mixed practice | Explain a second way to solve a favorite puzzle. |
+| Sprout Moon | One-to-one counting, order, zero | Spread three dominoes out. Does that change how many there are? |
+| Sunset Station | Join, remove, missing parts and ten | Hide some of ten under a cup and work out the hidden part. |
+| Prism Peaks | Repeating patterns and reflection | Repeat a clap, clap, stomp pattern and invent another. |
+| Gear Galaxy | Unit length and halves | Cover a gap with long blocks, then with short ones. |
+| Crystal Caves | Comparing, equal groups, multiplication | Make three rows of two. Turn the array around. |
+| Luna Lagoon | Sharing, halves, quarters, thirds | Split a dozen blocks into equal piles in several ways. |
+| Vector Valley | Closed shapes, sides and directions | Use sticks to make two different triangles. |
+| Orbit City | Hours, quarters, coin values and place value | Exchange ten singles for one bundle without changing the total. |
+| Eclipse Reef | Parity, constraints, totals and differences | Move one block between equal piles. Why is the gap now two? |
+| Cargo Bay | Balance and capacity | Pour equal amounts into wide and narrow transparent cups. |
+| Discovery Dome | Solids, data, days and counting to 100 in twenties | Sort objects by shape, then sort the same objects by color. |
 
-The level map shows independent solves over all completed puzzles. A wrong choice or Hint marks the puzzle as assisted. Counting and listening are allowed. These are practice counts, not a mastery assessment. Progress lives in localStorage. Reset progress in pause clears the current run and practice counts.
+This is an original early-math sequence with introductory reasoning challenges. It does not cover an entire school or Olympiad syllabus. The worlds share a space-station layout. Marble motion follows modeled paths, with rule-based dominoes, gravity effects and cargo interactions. This is not a rigid-body physics simulator.
 
-Original puzzles draw on early number topics in the [Codeyoung exercise catalog](https://sandbox.codeyoung.com/#/exercises) and extend into introductory mathematical reasoning. This is a starting point for Olympiad-style reasoning, not a complete competition course. There is no Codeyoung account integration.
+## Run and maintain
 
-## Checks and credits
+Open index.html in a WebGL 2 browser or serve this folder locally. No account or network is required. The narration is synthetic English generated offline with Kokoro using the af_heart voice. The scripts and mission rules are in course.js. Audio lives in voice/. Three.js and Fredoka licenses are included.
 
-Run `node test.mjs` to exercise the question generator. Built from the Omarchy Game Vibes template with Three.js (MIT) and Fredoka (OFL). See the included license files.
+Run `node test.mjs` to check the 57 demonstrations, representative rules and voice files. To refresh the installed copy, copy index.html, style.css, course.js, icon.svg, three.min.js, the woff2 font and the voice directory into ~/Games/vibes/orbit-rails/.
+
+## Phones and iPads
+
+Use a modern WebGL 2 browser. Portrait and landscape are supported. Pinch the sky to zoom, drag to orbit, tap the camera to change view and tap Pip for audio. On small screens, pinch closer for precision with the longest bridges.
+
+On this Linux computer, run `./play-wifi.py` from the repository to show a QR code for the game. Scan it on another device connected to the same trusted home network. Leave the terminal open while playing. Ctrl+C stops sharing. A new session gets a new link. The launcher serves only the game files and accepts clients from the local subnet. It uses unencrypted HTTP. No child profile or progress is sent to the server.
+
+The computer's firewall must permit inbound TCP 8785 from the playing device. Client isolation on a guest Wi-Fi network can also prevent connection. The launcher changes neither setting. Browser progress is separate on each device.

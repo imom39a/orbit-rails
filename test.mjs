@@ -1,31 +1,27 @@
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
-import vm from 'node:vm'
-
-// Use the same question generator as the offline page, without WebGL.
-const html=readFileSync(new URL('./index.html',import.meta.url),'utf8')
-const source=html.slice(html.indexOf('const int='),html.indexOf('function speak'))
-let seed=42
-const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32)
-const puzzle=vm.runInNewContext(source+'\npuzzle',{random})
-for(let l=0;l<12;l++)for(let k=0;k<5;k++)for(let i=0;i<200;i++){
- const {n,choices,ask,hint,solution,display}=puzzle(l,k)
- assert.equal(new Set(choices).size,3)
- assert.ok(choices.includes(n)&&choices.every(x=>Number.isInteger(x)&&x>=0))
- assert.ok(ask&&hint&&solution)
- if(l===0)assert.equal(n,display[0])
- if(l===1)assert.equal(n,(k%2?Math.min:Math.max)(...choices))
- if(l===2)assert.equal(n,display[0]+display[2])
- if(l===3)assert.equal(n,display[0]+display[1])
- if(l===4)assert.equal(n+display[0],Number(display[1].split('=')[1]))
- if(l===5){const [a,b,c]=display.split(/ +/).map(Number);assert.equal(n-c,b-a)}
- if(l===6)assert.equal(n,display.reduce((a,b)=>a+b))
- if(l>=7&&l<=10){
-  const [a,b,c]=display.match(/\d+/g).map(Number)
-  if(l===7)assert.equal(n*b,a)
-  if(l===8)assert.equal(n-a+b,c)
-  if(l===9)assert.equal(n,a*b)
-  if(l===10)assert.equal(2*n+b,a)
+import {existsSync} from 'node:fs'
+import course from './course.js'
+const {worlds,missions,lines,initial,goal,change,lesson,complete}=course
+assert.equal(missions.length,57)
+assert.equal(worlds.length,11)
+for(const [i,[type,name,arg]] of missions.entries()){
+ let state=initial(i)
+ assert.ok(!complete(i,state),name+' begins unsolved')
+ const actions=lesson(i)
+ for(const [j,t] of actions){
+  if(type==='bridge')assert.ok(arg[1].includes(t))
+  const next=change(i,state,j,t)
+  assert.notDeepEqual(next,state,name)
+  state=next
  }
+ assert.ok(complete(i,state),name)
+ assert.ok(complete(i,goal(i)),name)
 }
-console.log('12,000 puzzle checks passed')
+assert.ok(complete(17,[2,-1,3,-1,-1]))
+assert.ok(!complete(18,[2,-1,2,-1,2,-1,2,-1]))
+assert.ok(!complete(26,[2,3,1]))
+assert.deepEqual(change(25,[2,2],1,1),[2,2])
+assert.deepEqual(change(0,[2,0,0],0,1),[0,0,0])
+console.log('All 57 demonstrations and rule checks passed.')
+for(const key of Object.keys(lines))assert.ok(existsSync('voice/'+key+'.mp3'),key)
+console.log('All narration files present.')
