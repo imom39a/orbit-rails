@@ -3,6 +3,7 @@
 import http.server
 import ipaddress
 import json
+import os
 from pathlib import Path
 import secrets
 import shutil
@@ -22,6 +23,7 @@ if not interfaces:
     raise SystemExit('Connect this computer to a private home network first.')
 addr=interfaces[0]
 host=addr['local']
+port=int(os.environ.get('ORBIT_PORT', '8785'))
 network=ipaddress.ip_network(f"{host}/{addr['prefixlen']}",strict=False)
 prefix='/'+secrets.token_urlsafe(16)+'/'
 
@@ -30,7 +32,7 @@ class Game(http.server.SimpleHTTPRequestHandler):
         pass
     def send_head(self):
         path=urlsplit(self.path).path
-        if self.headers.get('Host')!=f'{host}:8785' or not path.startswith(prefix):
+        if self.headers.get('Host')!=f'{host}:{port}' or not path.startswith(prefix):
             return self.send_error(404)
         asset=assets.get(path[len(prefix):] or 'index.html')
         if not asset or not asset.is_file() or asset.is_symlink():
@@ -63,13 +65,13 @@ class Local(http.server.ThreadingHTTPServer):
     def verify_request(self,request,client_address):
         return ipaddress.ip_address(client_address[0]) in network
 
-with Local((host,8785),Game) as server:
-    url=f'http://{host}:8785{prefix}'
+with Local((host,port),Game) as server:
+    url=f'http://{host}:{port}{prefix}'
     print(url,flush=True)
     if shutil.which('qrencode'):
         subprocess.run(['qrencode','-t','ANSIUTF8',url])
     print('Scan on the same trusted Wi-Fi. Keep this window open. Ctrl+C stops sharing.')
-    print(f'If blocked, inbound TCP 8785 needs permission from your device on {network}.')
+    print(f'If blocked, inbound TCP {port} needs permission from your device on {network}.')
     print('This launcher makes no firewall changes.')
     try:server.serve_forever()
     except KeyboardInterrupt:pass
