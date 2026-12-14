@@ -133,7 +133,11 @@ function complete(i,a){
 }
 // Each demonstration action goes through the same rule as a child's tap.
 function change(i,a,j,tool){
- const [mode,,arg]=missions[i],b=[...a]
+ const [mode,,arg]=missions[i]
+ return movePiece(mode,arg,a,j,tool,i)
+}
+function movePiece(mode,arg,a,j,tool,i){
+ const b=[...a]
  switch(mode){
  case 'decimal':b[j]=1-a[j];break
  case 'sort':if(j===arg[a.length])b.push(j);break
@@ -185,7 +189,7 @@ function lesson(i){
  }
  return moves
 }
-if(typeof module!=='undefined')Object.assign(module.exports,{initial,goal,change,lesson,complete})
+if(typeof module!=='undefined')Object.assign(module.exports,{initial,goal,change,movePiece,lesson,complete})
 
 // Grid coordinates count right and down from the top left corner.
 // Routes are demonstrations, not the only paths accepted by the verifier.

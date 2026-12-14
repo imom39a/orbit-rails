@@ -114,3 +114,122 @@ for(const [,key] of readFileSync('index.html','utf8').matchAll(/"(lab[A-Z]\w+)":
  assert.ok(existsSync('voice/'+key+'.mp3'),key)
 }
 console.log('Marble Lab runs, speed, height, clearance, loops, jumps, dominoes and audio passed.')
+
+import galaxy from './galaxy.js'
+import challenges from './challenges.js'
+import pip from './pip.js'
+for (const [key,text] of Object.entries(pip)){
+ assert.ok(text && readFileSync('voice/'+key+'.mp3').length>1000,key)
+}
+const checkClip=key=>assert.ok((pip[key]||lines[key])&&existsSync('voice/'+key+'.mp3'),key)
+const unique=new Set()
+for(const key of Object.keys(galaxy.planets)){
+ for(let level=0;level<3;level++){
+  let previous
+  for(let round=0;round<600;round++){
+   const q=galaxy.puzzle(key,level,round)
+   const {round:serial,level:t,...board}=q
+   // Count player-visible layouts. Hidden demonstration paths or
+   // different sample decompositions of the same bridge do not count.
+   if(q.route){
+    const {sample,...visible}=q.route
+    board.route=visible
+   }
+   if(q.mode==='bridge')delete board.goal
+   const id=JSON.stringify(board)
+   assert.notEqual(id,previous,'No consecutive copies on '+key)
+   previous=id
+   unique.add(id)
+   for(const clip of [q.prompt,q.win,q.hint,galaxy.clue(q,q.start)])checkClip(clip)
+   let a=q.start
+   if(q.route){
+    for(const [p,v] of routeSample(q.route)){
+     a=routeStep(q.route,a,p,v)
+    }
+    assert.equal(a.length-1,q.route.exact)
+    assert.equal(survey(q.route,a).issue,'')
+    assert.ok(survey(q.route,a.slice(0,-1)).issue)
+    continue
+   }
+   assert.ok(!galaxy.solved(q,a),id)
+   for(const [i,v] of galaxy.moves(q)){
+    if(key==='bridge')assert.ok(q.arg[1].includes(v))
+    const next=course.movePiece(q.mode,q.arg||q.goal,a,i,v)
+    assert.notDeepEqual(next,a,id)
+    a=next
+   }
+   assert.ok(galaxy.solved(q,a),id)
+  }
+ }
+}
+console.log(unique.size+' distinct generated math boards tested across three difficulty levels.')
+const budget=galaxy.puzzle('bridge',2,2)
+assert.ok(!galaxy.solved(budget,[2,-1,2,-1,2,-1,2,-1]))
+assert.ok(galaxy.solved(galaxy.puzzle('bridge',0,0),[2,-1,2,-1]))
+const skills={},p=galaxy.profile(skills,'hop')
+galaxy.finish(p,{help:true})
+galaxy.finish(p,{misses:1})
+assert.equal(p.streak,0)
+for(let i=0;i<6;i++)galaxy.finish(p,{misses:0})
+assert.equal(p.level,2)
+galaxy.finish(p,{misses:2})
+assert.equal(p.level,1)
+assert.notEqual(galaxy.recommend(skills,'hop'),'hop')
+
+// Validate a playable edit sequence for every challenge using the real lab.
+const solutions={
+ four:'0000',chain:{wide:0},loop:{height:5},air:{height:3},
+ three:[['domino',0]],six:'000000',down:Array(3).fill(['down',0]),
+ high:[['up',0],['up',0]],turns:'01123',soft:{height:2},eight:'001122',
+ double:[['loop',0]],nine:[['domino',0],['domino',0]],combo:{height:5}
+}
+for(const [id,[name,prompt,hint,win]] of Object.entries(challenges.goals)){
+ assert.ok(challenges.options(p).includes(id))
+ for(const clip of [prompt,hint,win])assert.ok(existsSync('voice/'+clip+'.mp3'))
+ const d=challenges.starter(id,lab), solution=solutions[id]
+ assert.ok(!challenges.meets(id,d,lab.plan(d),lab.simulate(d)),name)
+ if(typeof solution==='string')d.path.push(...Array.from(solution,x=>['flat',Number(x)]))
+ else if(Array.isArray(solution))d.path.push(...solution)
+ else Object.assign(d,solution)
+ const g=lab.plan(d)
+ assert.ok(!g.error,name)
+ const result=lab.simulate(d)
+ assert.ok(challenges.meets(id,d,g,result),name)
+ assert.equal(challenges.feedback({id,misses:0},d,g,result),win)
+ assert.ok(!challenges.meets(id,d,g,{...result,reason:'labStall'}))
+}
+const task={id:'combo',misses:0}
+for(const [height,msg] of [[4,'labFall'],[6,'pipBoth'],[5,'pipCoasterWin']]){
+ const d={...lab.fresh(4),height},before=JSON.stringify(d)
+ assert.equal(challenges.onTrack('combo',d,lab),height!==5)
+ assert.equal(challenges.feedback(task,d,lab.plan(d),lab.simulate(d)),msg)
+ assert.equal(JSON.stringify(d),before)
+}
+assert.equal(task.misses,2)
+console.log('Adaptive difficulty, help, challenge solutions, track safety and Pip recordings passed.')
+const extensions=new Set()
+for(const key of ['path','sort','bridge']){
+ for(let level=0;level<3;level++)for(let i=0;i<150;i++){
+  const q=galaxy.puzzle(key,level,i)
+  const solve=q=>q.route?routeSample(q.route).reduce((a,[pt,v])=>routeStep(q.route,a,pt,v),q.start):
+   galaxy.moves(q).reduce((a,[j,v])=>course.movePiece(q.mode,q.arg||q.goal,a,j,v),q.start)
+  const a=solve(q),extra=galaxy.followUp(q,a)
+  if(!extra)continue
+  extensions.add(key)
+  checkClip(extra.prompt)
+  const second=solve(extra)
+  if(q.route){
+   assert.equal(survey(extra.route,a).issue,'short')
+   assert.equal(survey(extra.route,second).issue,'')
+  }else{
+   assert.ok(!galaxy.solved(extra,a))
+   assert.ok(galaxy.solved(extra,second))
+  }
+  assert.equal(galaxy.followUp(extra,second),null)
+ }
+}
+assert.equal(extensions.size,3)
+assert.equal(challenges.options(p,{...lab.fresh(1),height:4},lab)[0],'loop')
+assert.equal(challenges.options(p,lab.fresh(3),lab)[0],'chain')
+assert.equal(challenges.options(p,{...lab.fresh(4),height:4},lab)[0],'combo')
+console.log('Optional follow-ups and contextual build suggestions passed.')

@@ -2,15 +2,18 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#10133a"><link rel="apple-touch-icon" href="touch.png"><title>Orbit Rails</title><meta name="description" content="Build marble runs, launch rockets and explore twelve worlds with Pip.">
 <script src="three.min.js"></script><script src="course.js"></script><script src="lab.js"></script>
-<link rel="stylesheet" href="style.css"></head><body>
+<script src="pip.js"></script><script src="galaxy.js"></script><script src="challenges.js"></script>
+<script src="worlds.js"></script><script src="atlas.js"></script>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="atlas.css"></head><body>
 <svg style="position:absolute;width:0;height:0"><defs>
 <g id="sound" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path fill="currentColor" stroke-linejoin="round" d="M3 9H6L11 5V19L6 15H3Z"/><path d="M15 9Q18 12 15 15M18 5Q25 12 18 19"/></g>
 <g id="atlas" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"><path d="M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22ZM9 2V19M15 5V22"/></g>
 <path id="play" d="M5 4Q5 1 8 3L21 11Q23 12 21 13L8 21Q5 23 5 20Z" fill="currentColor"/>
 <path id="undo" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6" d="M9 4L3 10L9 16M4 10H14Q21 10 21 16V19"/>
 </defs></svg>
-<header>
-<button id="map" title="World map"><svg viewBox="0 0 24 24"><use href="#atlas"/></svg><span>Map</span></button>
+<main id="sky" hidden></main>
+<div id="gameUI"><header>
+<button id="map" aria-label="Home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M1 11L12 1L23 11V13H20V22H14V15H10V22H4V13H1Z"/></svg></button>
 <div id="heading"><small id="world"></small><strong id="mission"></strong></div>
 <div class="spacer"></div>
 <div class="token"><svg viewBox="0 0 26 28"><path fill="#ff9625" d="M13 1L24 8V21L13 27L2 21V8Z"/><path fill="#ffe641" d="M13 1L24 8L13 14L2 8Z"/><path fill="#fffca0" d="M2 8L13 14V27L2 21Z"/></svg><span id="score">0</span></div>
@@ -26,6 +29,7 @@
 <div id="side"><button id="buildMode" title="Build trails"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"><path d="M12 2L22 7V17L12 22L2 17V7ZM2 7L12 12L22 7M12 12V22M7 5L17 10"/></svg><span>Build</span></button>
 <button id="music" aria-label="Background music"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5L21 2V17A4 3 0 1 1 18 14V7L11 9V19A4 3 0 1 1 8 16Z"/></svg></button>
 <button id="view" title="Change view" aria-label="Change camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg></button></div>
+<button id="helpPip" aria-label="Pip’s tips" hidden><svg viewBox="0 0 24 24" fill="#ffff91"><path d="M8 17Q8 15 6 13A8 8 0 1 1 18 13Q16 15 16 17Z M8 19H16L14 23H10Z"/></svg>Pip</button>
 <div id="tools"></div>
 <footer><button id="pip" aria-label="Listen to Pip" title="Listen to Pip"><span><svg viewBox="0 0 24 24"><use href="#sound"/></svg></span><svg viewBox="0 0 100 100">
 <path d="M50 21V8" stroke="#bccafa" stroke-width="5"/><circle cx="50" cy="7" r="6" fill="#ffca30"/>
@@ -33,11 +37,11 @@
 <rect x="9" y="18" width="82" height="68" rx="30" fill="#acc7ed"/><rect x="9" y="16" width="82" height="63" rx="28" fill="#fff"/><rect x="16" y="26" width="68" height="47" rx="20" fill="#132649"/>
 <g fill="#47fffa"><rect x="30" y="37" width="10" height="19" rx="5"/><rect x="60" y="37" width="10" height="19" rx="5"/><path d="M43 56Q50 61 57 56Q51 69 43 56"/></g></svg></button>
 <div id="bubble"><div id="talk" aria-live="polite"></div><button id="demo"><svg viewBox="0 0 24 24"><use href="#play"/></svg>Show me</button></div>
-<div class="spacer"></div><button id="backstep" aria-label="Undo"><svg viewBox="0 0 24 24"><use href="#undo"/></svg></button><button id="go"></button></footer>
+<div class="spacer"></div><button id="backstep" aria-label="Undo"><svg viewBox="0 0 24 24"><use href="#undo"/></svg></button><button id="go"></button></footer></div>
 <div id="title" hidden></div><span id="best" hidden></span>
 <div id="paused" class="screen"><section>
 <div class="bar"><h1 id="panelTitle">Orbit Rails</h1><button id="resume" aria-label="Return">×</button></div>
-<div id="pauseMenu"><button id="continue">Resume</button><button id="again">Restart mission</button><button id="menuMap">World map</button>
+<div id="pauseMenu"><button id="continue">Resume</button><button id="again">Restart mission</button><button id="menuMap">Home</button>
 <p>Tap Pip to listen. Drag the sky to orbit. Scroll to zoom. Use arrows to move, Enter to build and Space to run.</p><p class="leave">Press Q to return to Game Vibes</p></div>
 <div id="list"></div></section></div>
 <div id="over" class="screen"><section><h1 id="over-title"></h1><p id="over-detail"></p><span id="over-best"></span><button id="next">Continue</button></section></div>
@@ -175,6 +179,7 @@ let _inStep = false;
 const isHeld = action => ACTIONS[action].some(code => _held.has(code));
 const wasPressed = action => ACTIONS[action].some(code => (_inStep ? _stepPressed : _pressed).has(code));
 addEventListener('keydown', event => {
+  if((event.code==='Enter'||event.code==='Space') && (state==='sky'||state==='paused') && document.activeElement?.tagName==='BUTTON')return
   if (Object.values(ACTIONS).flat().includes(event.code)) event.preventDefault();
   const moving = ['left', 'right', 'up', 'down'].some(action => ACTIONS[action].includes(event.code));
   if (!event.repeat || (KEY_REPEAT && moving)) { _pressed.add(event.code); _stepPressed.add(event.code); }
@@ -535,12 +540,28 @@ data.trip??=8;data.trips??=[];data.builds??={7:data.path}
 let index=data.level,free=data.inYard??(data.level===0),layout=[],mode,arg,tool,historyStack=[],focus=-1,demo=null,run=null,won=false
 let model=[],buttons=[],words='',audioClip=new Audio(),lastW=0,age=0,ghost,ready=false,focusMarker
 const clone=a=>JSON.parse(JSON.stringify(a))
+Object.assign(lines,PipLines)
+const journal=data.galaxy??={skills:{},boards:{}}
+const skill=key=>Galaxy.profile(journal.skills,key)
+let flight=null,attempt=null,quest=null,extra=null
+const total=()=>data.done.length+data.trips.length+Object.values(journal.skills).reduce((n,p)=>n+p.wins,0)
+function persist(){
+ if(!FIXED_SEED)saved.set('expedition',data)
+}
+const answer=()=>flight?flight.goal:goal(index)
+const opening=()=>flight?clone(flight.start):initial(index)
+const move=(a,j,v)=>flight?movePiece(mode,arg,a,j,v):change(index,a,j,v)
+
 // Append new worlds without renumbering previously saved missions.
 const starts=[0,5,10,15,20,25,30,35,41,46,51,57]
 const world=()=>starts.filter(start=>start<=index).length-1
 const worldSize=w=>(starts[w+1]??missions.length)-starts[w]
 function save(){
  if(isLab())return labSave()
+ if(flight){
+  if(!demo&&!won)attempt.layout=clone(layout)
+  persist();return
+ }
  data.inYard=free
  if(free){
   if(won&&!route().sandbox)delete data.builds[data.trip]
@@ -571,7 +592,7 @@ function scoreMusic(){
  if(!_audio)return
  if(!bus){bus=_audio.createGain();bus.gain.value=0;bus.connect(_audio.destination)}
  const now=_audio.currentTime
- const level=(!musicOn||_muted||document.hidden||state!=='playing')?0:audioClip.paused?.34:.085
+ const level=(!musicOn||_muted||document.hidden||!['playing','sky'].includes(state))?0:audioClip.paused?.34:.085
  if(lastGain!==level){
   bus.gain.setTargetAtTime(level,now,level>lastGain?.22:.045)
   lastGain=level
@@ -598,16 +619,17 @@ $('music').onclick=()=>{_unlockSound();musicOn=!musicOn;saved.set('music',musicO
 musicButton()
 setInterval(scoreMusic,125)
 document.addEventListener('visibilitychange',scoreMusic)
-function voice(key){
+function voice(key,after){
  audioClip.pause()
+ audioClip.onended=after?()=>voice(after):null
  if(!_muted){
   audioClip.src='voice/'+key+'.mp3'
   audioClip.play().catch(()=>{})
  }
 }
-function say(key,play=true){
- words=key;$('talk').textContent=lines[key]
- if(play)voice(key)
+function say(key,play=true,lead){
+ words=key;$('talk').textContent=(lead?lines[lead]+' ':'')+lines[key]
+ if(play)voice(lead||key,lead?key:null)
 }
 function target(x,y,z,w,h,title,action,badge=''){
  const b=document.createElement('button');b.ariaLabel=title;b.title=title
@@ -666,7 +688,7 @@ function deck(){
 // A living number line. Each new domino opens one stepping stone.
 function steppingStones(){
  const step=Math.min(1.46,9.3/layout.length)
- const goalLine=goal(index)
+ const goalLine=answer()
  const a=group(board)
  for(let j=0;j<layout.length;j++){
   const x=step*(j-(layout.length-1)/2),v=layout[j]
@@ -676,14 +698,14 @@ function steppingStones(){
    block(stone,0,.43,0,step-.15,.08,1.34,paints[v])
    const tile=domino(x,2.25,v,1.22,.04)
    tiles.push({pivot:tile,x,j})
-   if(!goalLine[j])label(board,'−',x,1.72,2.25,.8,gold)
-  }else if(goalLine[j])glint(x,.17,2.25,.36)
+   if(!goalLine[j]&&(!flight||flight.level<2||attempt.help||attempt.misses))label(board,'−',x,1.72,2.25,.8,gold)
+  }else if(goalLine[j]&&(!flight||flight.level<2||attempt.help||attempt.misses))glint(x,.17,2.25,.36)
   label(stone,j+1,0,.55,.27,.61)
   target(x,.77,2.25,step*.95,1.56,'Domino '+(j+1),()=>act(j))
   target(x,.47,.16,step*.95,1.27,'Step '+(j+1),()=>act(j))
   signals.push(stone)
  }
- const start=initial(index).filter(Boolean).length,n=layout.filter(Boolean).length
+ const start=opening().filter(Boolean).length,n=layout.filter(Boolean).length
  actors.push(buddy(-step*(layout.length+1)/2,.1,.15,mint))
  star(board,step*(sum(goalLine)-1-(layout.length-1)/2),1.54,-.56,.47)
  $('counter').textContent=start+(n<start||index===7&&start===n?' − ':' + ')+Math.abs(start-n)+' = '+n
@@ -759,7 +781,7 @@ function clockToy(){
  $('counter').textContent=layout[0]+':'+String(layout[1]).padStart(2,'0')
 }
 // The rail yard is its own board. Checkpoints and obstacles are board coordinates.
-const route=()=>routes[data.trip]
+const route=()=>flight?flight.route:routes[data.trip]
 const width=()=>route().width||7,height=()=>route().height||5
 const spot=([x,z])=>new V((x-(width()-1)/2)*1.49,.5,(z-(height()-1)/2)*1.49)
 const launchTile=()=>[[...route().start,0]]
@@ -879,19 +901,11 @@ $('targets').addEventListener('pointerup',e=>{
 })
 $('targets').onpointercancel=()=>stroke=null
 function chooseRoute(j){
+ flight=attempt=quest=null
+ journal.last=j===8?'build':'trails'
  data.trip=j;free=true;show('playing');reset(true)
 }
-function yardMap(){
- if(run)return
- show('paused');$('panelTitle').textContent='Build trails';$('pauseMenu').hidden=true
- labMapButton()
- routes.forEach((r,i)=>{
-  const b=document.createElement('button')
-  b.className='trail'+(i===data.trip?' now':'')
-  b.textContent=(data.trips.includes(i)?'✓ ':i+1+'. ')+r.title
-  b.onclick=()=>chooseRoute(i);$('list').append(b)
- })
-}
+function yardMap(){ openAtlas('trails') }
 function buddy(x,y,z,c){
  const p=group(board,x,y,z)
  ball(p,0,.76,0,.65,c).scale.y=.57
@@ -992,13 +1006,13 @@ document.addEventListener('pointerup',e=>{
  const j=Number(document.elementFromPoint(e.clientX,e.clientY)?.dataset.plate)
  if(!Number.isInteger(j)||i===j||layout[j]>=6)return
  historyStack.push(layout)
- layout=change(index,change(index,layout,i,-1),j,1)
+ layout=move(move(layout,i,-1),j,1)
  sound(700,.28,'sine');redraw();save()
  say(ready?'ready':invitation(),false)
 })
 document.addEventListener('pointercancel',()=>{transfer=null;$('moving').hidden=true})
 function instruments(){
- const g=goal(index),repeat=[2,3,3,0,0][index-10]
+ const g=answer(),repeat=flight?flight.repeat:[2,3,3,0,0][index-10]
  const gap=Math.min(1.43,10/g.length)
  layout.forEach((v,j)=>{
   const x=(j-(g.length-1)/2)*gap
@@ -1078,7 +1092,7 @@ function explore(dt){
  const elapsed=t/r.duration,u=Math.min(1,elapsed)
  if(mode==='chain'){
   const hero=actors[0],step=Math.min(1.46,9.3/layout.length)
-  const steps=sum(goal(index)),n=u*steps
+  const steps=sum(answer()),n=u*steps
   const j=Math.min(steps-1,Math.floor(n))
   hero.position.x=step*(n-(layout.length+1)/2)
   hero.position.y=.53+.82*Math.sin((n-j)*pi)
@@ -1096,7 +1110,7 @@ function explore(dt){
   const j=Math.min(layout.length-1,Math.floor(t/.44))
   if(!r.bad&&j!==r.note){
    r.note=j
-   const bad=layout[j]!==goal(index)[j]
+   const bad=layout[j]!==answer()[j]
    const f=bad?151:[0,392,494,587][layout[j]]
    sound(f,.62,'sine',f,.22)
    if(bad){r.bad=true;r.duration=t+.33;signals[j].children[0].material=mat(red)}
@@ -1129,10 +1143,11 @@ function redraw(){
  renderer.shadowMap.needsUpdate=true
  empty(board);targets=[];tiles=[];pulses=[];focus=-1;actors=[];signals=[];pickups=[];rover=null
  $('targets').replaceChildren();$('tools').replaceChildren()
- ready=free?!survey(route(),layout).issue:complete(index,layout)
+ ready=free?!survey(route(),layout).issue:flight?Galaxy.solved(flight,layout):complete(index,layout)
  ;({paint:instruments,chain,decimal,bridge,bins:habitat,share:habitat,value:habitat,clock:clockToy,trace,free:playground,balance:compareToy,water:compareToy,sort:sorting,week:days})[mode]()
  studio()
- $('go').innerHTML='<svg viewBox="0 0 24 24"><use href="#play"/></svg>'+(won?(free?(route().sandbox?'Again':'Next'):(index===missions.length-1?'Map':'Next')):free?'Test':actionNames[mode]||(index>=5?'Jump':ready?'Launch':'Run'))
+ if(flight?.budget)$('counter').textContent+=' · '+layout.filter(n=>n>0).length+'/'+flight.budget+' rails'
+ $('go').innerHTML='<svg viewBox="0 0 24 24"><use href="#play"/></svg>'+(won?(free?(route().sandbox?'Again':'Next'):(!flight&&nextLesson(index)===-1?'Lessons':'Next')):free?'Test':actionNames[mode]||(index>=5?'Jump':ready?'Launch':'Run'))
  $('backstep').disabled=!historyStack.length||won||!!demo
  $('demo').hidden=won
  $('go').disabled=!!demo
@@ -1179,6 +1194,22 @@ function sorting(){
   else if(k===1)block(board,x,y,z,r*1.82,r*1.82,r*1.82,c)
   else cyl(board,x,y,z,r,r*1.92,c)
  }
+ if(flight){
+  const toy=flight.toys[layout.length]
+  if(toy)solid(toy.shape,0,2.55,.4,.74,paints[toy.color+1])
+  const paint=!!toy?.paint
+  for(let j=0;j<3;j++){
+   const x=(j-1)*3.4,c=paints[j+1]
+   pad(board,x,0,3.22,1.36,paint?c:aqua)
+   if(paint)cyl(board,x,.44,3.22,.95,.18,c)
+   else solid(j,x,.88,3.22,.56,milk)
+   const name=(paint?['Blue','Orange','Green']:['Sphere','Cube','Cylinder'])[j]
+   target(x,.8,3.22,2.5,2.45,name,()=>act(j))
+  }
+  flight.toys.slice(0,layout.length).forEach(({shape,color},j)=>solid(shape,(j-(flight.goal.length-1)/2)*1.24,.6,-2,.38,paints[color+1]))
+  $('counter').textContent=(toy?(paint?'Color':'Shape')+' · ':'')+layout.length+' / '+flight.goal.length
+  return
+ }
  if(layout.length<arg.length)solid(arg[layout.length],0,2.55,.4,.68,paints[1+layout.length%3])
  for(let j=0;j<Math.max(...arg)+1;j++){
   const x=(j-Math.max(...arg)/2)*3.2
@@ -1205,7 +1236,7 @@ function days(){
 }
 
 const L=MarbleLab
-const isLab=()=>free&&data.trip===8
+const isLab=()=>free&&!flight&&data.trip===8
 data.lab??={slot:4,designs:{},records:{}}
 const lab=data.lab
 const labPreset=()=>L.presets[lab.slot]
@@ -1261,6 +1292,7 @@ const paths={
  domino:'M4 22V6H9V22ZM15 22L13 6L18 5L20 21ZM27 22L22 8L27 6L32 20Z'
 }
 function labSave(){
+ if(quest){quest.layout=clone(layout);persist();return}
  lab.designs[lab.slot]=clone(layout)
  data.inYard=true
  if(!FIXED_SEED)saved.set('expedition',data)
@@ -1466,7 +1498,7 @@ function frameEnd(d){
  camera.updateProjectionMatrix()
 }
 function labReadout(speed=null){
- const prev=lab.records[lab.slot]||[]
+ const prev=quest?quest.records:lab.records[lab.slot]||[]
  const fmt=n=>n.toFixed(1)
  const display=$('measure')
  const bar=(n,color)=>'<i style="--speed:'+Math.round(n/7*100)+'%;--fill:'+color+'"></i>'
@@ -1537,20 +1569,24 @@ function labRender(){
 }
 function labReset(speak){
  mode='lab';tool=0;labPiece='flat';labView=0
- layout=clone(lab.designs[lab.slot]||L.fresh(lab.slot))
- $('world').textContent='3D Marble Lab'
- $('mission').textContent=labPreset()[0]
+ layout=clone(quest?.layout||lab.designs[lab.slot]||L.fresh(lab.slot))
+ $('mission').textContent=quest?(quest.complete?'✓ ':'')+Challenges.goals[quest.id][0]:labPreset()[0]
+ $('designs').textContent=quest?'Exit':'Tracks'
+ $('designs').title=quest?'Exit challenge':'Tracks'
+ $('designs').onclick=quest?exitChallenge:labTracks
+ $('world').textContent=quest?'Pip’s challenge':'3D Marble Lab'
  topView=false;yaw=-.26;zoom=1
  labRender();labSave()
- say(!layout.path.length?'labStart':!lab.slot?'labBuild':labPreset()[4],speak)
+ say(quest?Challenges.goals[quest.id][1]:!layout.path.length?'labStart':!lab.slot?'labBuild':labPreset()[4],speak)
 }
-function runLab(){
+function runLab(prediction){
  if(run){finishLab(true);return}
  const sim=L.simulate(layout,geometryLab)
  empty(airTrail);finishLabel.visible=true
  labPlace(sim.frames[0])
  say(layout.path.length?'labRide':'labEnd',false)
- run={sim,t:0,i:0,travel:0}
+ run={sim,t:0,i:0,travel:0,prediction}
+ $('helpPip').disabled=true
  $('tools').hidden=$('targets').hidden=true
  $('labOptions').classList.add('testing')
  $('backstep').disabled=$('lower').disabled=$('raise').disabled=true
@@ -1563,10 +1599,11 @@ function runLab(){
  sound(320,.26,'sine',660)
 }
 function finishLab(cancel=false){
- const {sim}=run
+ const {sim,prediction}=run
+ $('helpPip').disabled=false
  run=null;$('labOptions').classList.remove('testing')
  if(cancel){labRender();say('labBuild',false);return}
- const records=lab.records[lab.slot]??=[]
+ const records=quest?quest.records:(lab.records[lab.slot]??=[])
  const last=records.at(-1)
  records.push({height:layout.height,peak:sim.peak,jump:sim.takeoff,dom:sim.tipped,reason:sim.reason})
  if(records.length>2)records.shift()
@@ -1579,10 +1616,32 @@ function finishLab(cancel=false){
   else if(!layout.path.length)msg='labEnd'
  }
  if(sim.reason==='labWin'&&layout.path.length&&last&&last.reason==='labWin'&&Math.abs(last.peak-sim.peak)>.12)msg=sim.peak>last.peak?'labFaster':'labSlower'
- const ok=sim.reason==='labWin'
+ const ok=quest?Challenges.meets(quest.id,layout,geometryLab,sim):sim.reason==='labWin'
+ if(quest){
+  msg=Challenges.feedback(quest,layout,geometryLab,sim)
+  if(ok&&!quest.complete){
+   quest.complete=true
+   Galaxy.finish(skill('build'),quest)
+   score=total()
+   $('trails').textContent='★ Next'
+   $('mission').textContent='✓ '+Challenges.goals[quest.id][0]
+  }
+  labSave()
+ }
  sound(ok?660:275,.42,'sine',ok?880:196)
  if(ok)sound(990,.62,'triangle')
- say(msg);labReadout()
+ if(!quest&&last?.reason===sim.reason&&sim.reason==='labFall'&&layout.height<5)msg='pipRaise'
+ if(!quest&&last?.reason===sim.reason&&sim.reason==='labGap')msg='pipChainClue'
+ const firstWin=!quest&&ok&&layout.path.length&&!journal.offered
+ if(firstWin){
+  journal.offered=true
+  $('trails').classList.add('suggest')
+  persist()
+ }
+ const lead=typeof prediction==='boolean'?((sim.reason==='labWin')===prediction?'pipMatch':'pipSurprise'):null
+ if(firstWin)say('pipBuild',true,msg)
+ else say(msg,true,lead)
+ labReadout()
  finishLabel.visible=false
  renderer.shadowMap.needsUpdate=true
  markers.forEach(m=>m.visible=true)
@@ -1636,30 +1695,44 @@ function labUpdate(dt){
  if(wasPressed('down'))editHeight(-1)
 }
 
-function invitation(){return free?'route'+data.trip:index+'start'}
+function invitation(){return flight?flight.prompt:free?'route'+data.trip:index+'start'}
 function reset(speak=false){
+ extra=null
+ $('demo').classList.remove('suggest','secondTry')
+ $('trails').classList.remove('suggest')
+ $('helpPip').disabled=false
  $('demo').disabled=false;won=false;demo=run=null;ship.position.y=.36;flames.visible=false
  for(const m of sparkles)m.visible=false
- historyStack=[];score=data.done.length+data.trips.length
+ historyStack=[];score=total()
  const w=world(),num=index-starts[w]+1
  if(lastW!==w){makeLand(w);lastW=w}
- mode=free?'free':missions[index][0];arg=missions[index][2]
+ mode=flight?flight.mode:free?'free':missions[index][0];arg=flight?(flight.arg||flight.goal):missions[index][2]
  track.visible=station.visible=ship.visible=mode==='chain'&&index<5
  land.visible=!free&&mode!=='bridge'&&mode!=='trace'
  marble.rotation.set(0,0,0);marble.visible=free||track.visible||mode==='trace'
- $('trails').hidden=!free
+ $('trails').hidden=false
+ $('helpPip').hidden=!flight&&!quest
+ $('helpPip').setAttribute('aria-label',quest?'Predict a run':'Pip’s tips')
+ $('helpPip').lastChild.textContent=quest?'?':'Pip'
+ document.body.classList.toggle('adaptive',!!flight)
+ document.body.classList.toggle('challenge',!!quest)
  document.body.classList.toggle('yard',free)
  document.body.classList.toggle('inLab',isLab())
  $('labOptions').classList.remove('testing')
  $('labHud').hidden=!isLab()
- $('trails').textContent=isLab()?'Trails':'3D Lab'
- $('buildMode').title=free?'Lessons':'3D Marble Lab'
- $('buildMode').querySelector('span').textContent=free?'Lessons':'3D Lab'
+ $('trails').textContent=isLab()?(quest?.complete?'★ Next':quest?'★ Goal':'★ Challenge'):flight?'Math Galaxy':free?'Trails':'All lessons'
+ const toMath=free&&!flight
+ $('buildMode').title=toMath?'Math Galaxy':'3D Marble Lab'
+ $('buildMode').querySelector('span').textContent=toMath?'Math':'3D Lab'
  if(isLab())return labReset(speak)
  $('world').textContent=free?'Build  ·  '+(data.trip+1)+' / 8':worlds[w][0]+'  ·  '+num+' / '+worldSize(w)
  $('mission').textContent=free?route().title:missions[index][1]
 
- layout=free?clone(data.builds[data.trip]||launchTile()):clone(data.layouts[index]||initial(index))
+ if(flight){
+  $('mission').textContent=Galaxy.planets[flight.key][0]
+  $('world').textContent='Math · '+Galaxy.levels[flight.level]
+ }
+ layout=flight?clone(attempt.layout||flight.start):free?clone(data.builds[data.trip]||launchTile()):clone(data.layouts[index]||initial(index))
  tool=free?0:mode==='bridge'?arg[1][0]:1
  topView=['trace','paint','bridge','share','bins','value','free'].includes(mode);yaw=topView||free||mode==='clock'?0:-.13;zoom=1
  say(invitation(),speak)
@@ -1685,9 +1758,10 @@ function act(j,v=tool,modeling=false){
   if(index===3&&!modeling&&!layout[j]&&j!==layout.lastIndexOf(0)){
    say('countBack');targets[layout.lastIndexOf(0)].b.classList.add('model');return
   }
-  next=change(index,layout,j,v)
+  next=move(layout,j,v)
  }
  if(!next||JSON.stringify(next)===JSON.stringify(layout)){
+  if(flight?.mode==='sort'&&!ready){helpAfterMiss();return}
   sound(200,.18,'sine',168);say(({trace:'edge',share:'tryTransfer',bridge:'bridgeSize'})[mode]||'retryMove')
   return
  }
@@ -1701,6 +1775,9 @@ function act(j,v=tool,modeling=false){
    if(issue==='extend'&&layout.length>1&&!targets.some(t=>{const cell=t.b.dataset.grid.split(',').map(Number);return !layout.some(p=>sameCell(p,cell))&&routeStep(route(),layout,cell,0)!==layout}))issue='turn'
    say(issue==='extend'?invitation():issue||(route().stars.length?'test':'ready'),issue!=='extend'&&(!issue||issue!==words))
    return
+  }
+  if(flight?.mode==='sort'&&!ready&&flight.toys[layout.length].paint!==flight.toys[layout.length-1].paint){
+   say(Galaxy.clue(flight,layout));return
   }
   if(mode==='paint'&&layout[j])sound([0,392,494,587][layout[j]],.39,'sine')
   if(mode==='share'&&sum(layout)===sum(arg[1])&&!ready){say('tryTransfer');return}
@@ -1719,10 +1796,18 @@ function undo(){
 }
 function showMe(){
  if(isLab())return
+ if(won&&extra){
+  journal.boards[flight.key]={level:flight.level,round:flight.round,extra,misses:0,help:false}
+  const mix=attempt.mix
+  playPlanet(flight.key)
+  attempt.mix=mix;persist()
+  return
+ }
  if(run||won)return
  if(demo){stopDemo();return}
- demo={before:layout,tool,steps:free?routeSample(route()):lesson(index),wait:1.2,step:0}
- layout=free?launchTile():initial(index);redraw();say(free?invitation():index+'teach');markMove()
+ if(flight){attempt.help=true;persist()}
+ demo={before:layout,tool,steps:free?routeSample(route()):flight?Galaxy.moves(flight):lesson(index),wait:1.2,step:0}
+ layout=free?launchTile():opening();redraw();say(flight?flight.hint:free?invitation():index+'teach');markMove()
  $('demo').textContent='Try it'
 }
 function markMove(){
@@ -1747,22 +1832,28 @@ function stopDemo(){
 function launch(){
  if(isLab())return runLab()
  if(won){
+  if(flight){playPlanet(attempt.mix?'mix':flight.key);return}
   if(free){chooseRoute(Math.min(data.trip+1,routes.length-1));return}
-  if(index===missions.length-1){openMap();return}
-  index++;data.level=index;reset(true);return
+  const next=nextLesson(index)
+  if(next===-1)openAtlas('archive')
+  else playLesson(next)
+  return
  }
  if(demo||run)return
  if(free&&layout.length<2){say('testEmpty');return}
+ if(flight&&!ready&&(!['paint','bridge','free'].includes(mode)||mode==='bridge'&&!layout.includes(0))){
+  helpAfterMiss();return
+ }
  if(!ready&&mode==='chain'&&index>=5){say(index+'teach');return}
  if(!ready&&!['paint','bridge','chain','free'].includes(mode)){say(mode==='share'&&sum(layout)===sum(arg[1])?'shareMore':index+'teach');return}
  starsHit=0
  if(free)routeMeter(layout.slice(0,1))
  const points=free?layout.map(spot):null
  const curve=points?new T.CatmullRomCurve3(points):null
- const timing=points?points.slice(1).map((p,i)=>free&&layout[i][2]===2?.108:free?(data.trip===0?.78:.36):.39):[]
- run={t:0,curve,timing,duration:free?sum(timing):mode==='chain'?(index<5?4.05:.44*sum(goal(index))):mode==='paint'?.44*layout.length:mode==='bridge'?2.8:mode==='trace'?.49*arg.length:1.72}
+ const timing=points?points.slice(1).map((p,i)=>free&&layout[i][2]===2?.108:free?(!flight&&data.trip===0?.78:.36):.39):[]
+ run={t:0,curve,timing,duration:free?sum(timing):mode==='chain'?(index<5?4.05:.44*sum(answer())):mode==='paint'?.44*layout.length:mode==='bridge'?2.8:mode==='trace'?.49*arg.length:1.72}
  if(!ready&&!free){
-  const g=goal(index),j=layout.findIndex((x,k)=>mode==='paint'?x!==g[k]:mode==='bridge'?!x:!!x!==!!g[k])
+  const g=answer(),j=layout.findIndex((x,k)=>mode==='paint'?x!==g[k]:mode==='bridge'?!x:!!x!==!!g[k])
   const bad=j<0?layout.length-1:j
   run.stopX=(bad-(layout.length-1)/2)*(mode==='bridge'?9/layout.length:Math.min(1.5,8.55/layout.length))-.46
  }
@@ -1776,9 +1867,9 @@ function landRun(){
  if(!ready){
   redraw()
   const why=free?survey(route(),layout).issue:mode==='bridge'?layout.includes(0)?'cross':'tooMany':mode==='paint'?'listen':mode==='chain'?'gap':'retry'
-  say(why)
+  if(flight)helpAfterMiss(why);else say(why)
   if(mode==='bridge'||mode==='paint'||mode==='chain'){
-   const g=goal(index)
+   const g=answer()
    const k=layout.findIndex((v,i)=>mode==='bridge'?!v:mode==='paint'?v!==g[i]:!!v!==!!g[i])
    if(k>=0)targets[k].b.classList.add('model')
   }
@@ -1786,21 +1877,36 @@ function landRun(){
  }
  won=true
  const done=free?data.trips:data.done,id=free?data.trip:index
- if(!done.includes(id))done.push(id)
- if(free&&route().sandbox)data.bestRoute=Math.min(data.bestRoute||Infinity,layout.length-1)
- score=data.done.length+data.trips.length;save()
- const detour=free&&id===0&&layout.length>5
- say(detour?'arrive0long':free?'arrive'+id:id+'win')
+ if(flight){
+  Galaxy.finish(skill(flight.key),attempt)
+  delete journal.boards[flight.key]
+  journal.recent=flight.key
+  if(attempt.mix)journal.last='mix'
+  extra=Galaxy.followUp(flight,layout)
+  say(flight.win)
+ }else{
+  if(!done.includes(id))done.push(id)
+  if(free&&route().sandbox)data.bestRoute=Math.min(data.bestRoute||Infinity,layout.length-1)
+  const detour=free&&id===0&&layout.length>5
+  say(detour?'arrive0long':free?'arrive'+id:id+'win')
+ }
+ score=total();save()
  if(free||track.visible)redraw()
  else{
   // Keep the result in view so a child can inspect what changed.
   $('demo').hidden=true;$('go').disabled=false
-  $('go').textContent=index===missions.length-1?'Map':'Next'
+  $('go').textContent=!flight&&nextLesson(index)===-1?'Lessons':'Next'
+ }
+ if(extra){
+  $('demo').hidden=false
+  $('demo').disabled=false
+  $('demo').textContent='↻ '+extra.extra
+  $('demo').classList.add('secondTry')
  }
  if(free){
   const steps=layout.length-1
   if(!route().sandbox)$('counter').textContent=steps+' steps   ·   '+(steps+1)+' tiles'
-  if(detour)$('talk').textContent=steps+' steps! Try going straight across in just four.'
+  if(!flight&&id===0&&layout.length>5)$('talk').textContent=steps+' steps! Try going straight across in just four.'
   marble.position.copy(spot(route().end));marble.position.y+=.5
   pickups.forEach(p=>p.g.visible=false)
  }
@@ -1818,7 +1924,7 @@ function simulate(dt){
    const steps=Math.floor(fraction+.14)
    if(steps!==r.steps){
     r.steps=steps;routeMeter(layout.slice(0,steps+1))
-    if(data.trip===0&&steps>0&&steps<=12)voice(steps)
+    if(!flight&&data.trip===0&&steps>0&&steps<=12)voice(steps)
     for(const p of pickups)if(p.g.visible&&p.k===steps){
      p.g.visible=false;sound(660+starsHit++*135,.46,'sine')
     }
@@ -1890,44 +1996,214 @@ function draw(){
  pulses.forEach(m=>m.scale.setScalar(1+.095*Math.sin(age*4)))
  clouds.forEach((m,i)=>m.rotation.y=age*.12+i)
  $('audio').style.opacity=_muted?.5:1
- if(_muted||state!=='playing')audioClip.pause()
+ if(_muted)audioClip.pause()
 }
-function labMapButton(){
- const b=document.createElement('button');b.className='trail labLink';b.textContent='3D Marble Lab'
- b.onclick=()=>chooseRoute(8);$('list').append(b)
+// Keep each adaptive board separate from the original numbered campaign.
+function nextLesson(i){
+ for(let n=1;n<=missions.length;n++){
+  const j=(i+n)%missions.length
+  if(!data.done.includes(j))return j
+ }
+ return -1
 }
-function openMap(){
- if(run)return
- show('paused')
- $('panelTitle').textContent='World map'
- $('pauseMenu').hidden=true
- labMapButton()
- const trails=document.createElement('button')
- trails.className='trail';trails.textContent='Build trails   ·   '+data.trips.length+' / 8';trails.onclick=yardMap;$('list').append(trails)
- worlds.forEach(([name,col,desc],w)=>{
-  const a=document.createElement('article');a.innerHTML='<span style="color:'+col+'"><i></i>'+(w+1)+' · '+name+'</span><small>'+desc+'</small>'
-  if(w===world())a.className='current'
-  for(let j=0;j<worldSize(w);j++){
-   const i=starts[w]+j,b=document.createElement('button')
-   b.title=missions[i][1];b.ariaLabel=b.title
-   b.textContent=data.done.includes(i)?'✓':j+1;b.className=i===index?'now':data.done.includes(i)?'done':''
-   b.onclick=()=>{free=false;index=data.level=i;show('playing');reset(true)}
-   a.append(b)
+function playLesson(i){
+ flight=attempt=quest=null
+ journal.last='archive'
+ free=false;index=data.level=i;show('playing');reset(true)
+}
+function playPlanet(choice,resume=false){
+ if(choice==='build'){
+  if(journal.quest&&!journal.quest.complete)return resumeQuest()
+  chooseRoute(8);return
+ }
+ const mix=choice==='mix'
+ const key=mix?Galaxy.recommend(journal.skills,journal.recent):choice
+ const p=skill(key)
+ quest=null
+ attempt=journal.boards[key]??={level:p.level,round:p.round++,misses:0,help:false}
+ if(!resume)attempt.mix=mix
+ journal.last=key
+ flight=attempt.extra||Galaxy.puzzle(key,attempt.level,attempt.round)
+ // Borrow the scenery and interactions of the corresponding toy.
+ index={hop:5,bridge:15,song:10,share:25,sort:51,path:0}[key]
+ free=!!flight.route
+ show('playing');reset(true)
+}
+function resumeTarget(){
+ const last=journal.last??(data.inYard?(data.trip===8?'build':'trails'):data.layouts[data.level]||data.done.length?'archive':null)
+ if(last==='archive'){
+  const j=data.done.includes(data.level)?nextLesson(data.level):data.level
+  if(j!==-1)return [missions[j][1],()=>playLesson(j)]
+ }
+ if(last==='trails'){
+  let j=data.trip
+  if(data.trips.includes(j)&&!routes[j].sandbox)j=routes.findIndex((_,i)=>!data.trips.includes(i))
+  if(j!==-1)return [routes[j].title,()=>chooseRoute(j)]
+ }
+ if(last==='build')return [journal.quest&&!journal.quest.complete?Challenges.goals[journal.quest.id][0]:labPreset()[0],()=>playPlanet('build')]
+ if(Galaxy.planets[last])return [Galaxy.planets[last][0],()=>playPlanet(last,true)]
+ if(last==='mix')return ['Math Galaxy',()=>playPlanet('mix')]
+ return [null,()=>playPlanet('mix')]
+}
+let page='home'
+const pageClip=()=>({home:'pipHome',math:'pipMath',archive:'pipArchive',trails:'pipTrails'})[page]
+function backAtlas(){if(page!=='home')openAtlas(page==='archive'?'math':'home')}
+const renderAtlas=createAtlas({
+ math:()=>openAtlas('math'),back:backAtlas,play:playPlanet,start:()=>resumeTarget()[1](),
+ listen:()=>voice(pageClip()),trails:yardMap,archive:()=>openAtlas('archive'),
+ pickTrail:chooseRoute,pickLesson:playLesson,
+ music:()=>{musicOn=!musicOn;saved.set('music',musicOn);musicButton();refreshAtlas()},
+ mute:()=>{_muted=!_muted;saved.set('muted',_muted);if(_muted)audioClip.pause();else voice(pageClip());refreshAtlas()}
+})
+function refreshAtlas(){
+ renderAtlas(page,{resume:resumeTarget()[0],count:total(),book:journal.skills,muted:_muted,musicOn,
+  trips:data.trips,done:data.done,worlds:starts.map((n,w)=>Array.from({length:worldSize(w)},(_,j)=>n+j))})
+}
+function openAtlas(where,speak=true){
+ show('sky')
+ page=where;refreshAtlas()
+ if(speak)voice(pageClip())
+}
+function helpAfterMiss(reason){
+ attempt.misses++; persist()
+ say(reason||Galaxy.clue(flight,layout),attempt.misses!==2)
+ if(attempt.misses>=2){
+  if(attempt.misses===2)voice(words,'pipAsk')
+  $('demo').classList.add('suggest')
+  if(mode==='sort')targets[flight.goal[layout.length]]?.b.classList.add('model')
+  if(mode==='share'){
+   const tall=layout.findIndex((v,i)=>v>flight.goal[i])
+   const low=layout.findIndex((v,i)=>v<flight.goal[i])
+   targets[tall>=0?2*tall+1:2*low]?.b.classList.add('model')
   }
-  $('list').append(a)
- })
+  if(mode==='chain')targets[2*layout.findIndex((v,i)=>!!v!==!!flight.goal[i])]?.b.classList.add('model')
+ }
 }
-$('trails').onclick=()=>{if(!run){if(isLab())yardMap();else chooseRoute(8)}}
+function panel(title,message,items,lead){
+ show('paused')
+ $('pauseMenu').hidden=true
+ $('panelTitle').textContent=title
+ const list=$('list')
+ list.className='pipPanel'
+ list.innerHTML='<div class="brief"><button aria-label="Listen to Pip">'+Worlds.mascot+'</button><p>'+lines[message]+'</p></div>'
+ list.querySelector('button').onclick=()=>voice(message)
+ for(const [text,handler,cls] of items){
+  const b=document.createElement('button')
+  b.textContent=text;b.className=cls||'';b.onclick=handler;list.append(b)
+ }
+ voice(lead||message,lead?message:null)
+}
+function tipMenu(){
+ if(run||demo)return
+ if(quest){
+  const predict=guess=>{show('playing');runLab(guess)}
+  panel('Predict a run','pipImagine',[
+   ['🏁  Reach the flag',()=>predict(true),'bright'],['✋  Stop early',()=>predict(false)],
+   ['✦  Hint',challengeHint],['▶  Just run',()=>predict()]
+  ])
+  return
+ }
+ if(!flight)return
+ const other=level=>{
+  if(!won)delete journal.boards[flight.key]
+  const p=skill(flight.key)
+  p.level=level;p.streak=0
+  const easier=level<flight.level
+  playPlanet(flight.key)
+  if(easier)voice('pipEasy',invitation())
+ }
+ const items=[]
+ if(!won){
+  items.push(['✦  Hint',()=>{
+   show('playing')
+   attempt.help=true;persist()
+   say(ready?'ready':Galaxy.clue(flight,layout))
+  },'bright'],['▶  Show me',()=>{show('playing');showMe()}])
+ }
+ if(flight.level>0)items.push(['−  Easier',()=>other(flight.level-1)])
+ if(flight.level<2)items.push(['+  Harder',()=>other(flight.level+1)])
+ items.push(['↻  New puzzle',()=>other(skill(flight.key).level)],['Math Galaxy',()=>openAtlas('math')])
+ panel(Galaxy.planets[flight.key][0],won?flight.win:flight.prompt,items,!won&&'pipPuzzle')
+}
+function resumeQuest(){
+ flight=attempt=null
+ quest=journal.quest
+ journal.last='build'
+ data.trip=8;free=true;show('playing');reset(true)
+}
+function exitChallenge(){
+ delete journal.quest
+ chooseRoute(8)
+ say('pipSaved')
+}
+function offerChallenge(offset=0){
+ if(run)return
+ $('trails').classList.remove('suggest')
+ const own=lab.designs[lab.slot]||L.fresh(lab.slot)
+ const list=Challenges.options(skill('build'),own,L)
+ const id=list[offset%list.length]
+ const useCurrent=Challenges.onTrack(id,own,L)
+ const start=useCurrent?clone(own):Challenges.starter(id,L)
+ const [name,prompt]=Challenges.goals[id]
+ panel('★ '+name,prompt,[
+  ['▶  Play',()=>{
+   const p=skill('build')
+   p.last=id;p.round++
+   journal.quest={id,start,layout:clone(start),misses:0,records:[]}
+   resumeQuest()
+   if(p.round===1)voice(prompt,'pipReady')
+  },'bright'],
+  ['↻  Another',()=>offerChallenge(offset+1)],
+  ['Keep building',()=>{if(quest)exitChallenge();else{show('playing');say('labBuild',false);audioClip.pause()}}]
+ ],!offset&&!skill('build').round&&'pipChallenge')
+ const note=document.createElement('small')
+ note.textContent=useCurrent?'Try a copy of your track. Your original stays safe.':'New challenge track. Your own track stays safe.'
+ $('list').append(note)
+}
+function challengeHint(){
+ quest.help=true;persist();show('playing')
+ const rule=Challenges.goals[quest.id]
+ let advice=rule[2]
+ if(!layout.path.length&&['four','six','eight','turns'].includes(quest.id))advice='pipEmpty'
+ else if(quest.id==='chain'&&layout.wide&&!quest.misses)advice='pipWide'
+ else if(quest.id==='six')advice='pipPairs'
+ else if(quest.id==='combo'&&!quest.misses)advice='pipStartLow'
+ say(advice)
+}
+function questMenu(){
+ if(run)return
+ if(!quest||quest.complete)return offerChallenge()
+ const [name,prompt]=Challenges.goals[quest.id]
+ panel('★ '+name,prompt,[
+  ['▶  Keep trying',()=>{show('playing');say(prompt)},'bright'],
+  ['✦  Hint',challengeHint],
+  ['↻  Another',()=>offerChallenge()],['Exit challenge',exitChallenge]
+ ])
+}
+$('helpPip').onclick=tipMenu
+$('trails').onclick=()=>{
+ if(isLab())questMenu()
+ else openAtlas(flight?'math':free?'trails':'archive')
+}
 $('backstep').onclick=undo
 $('go').onclick=launch
 $('demo').onclick=showMe
 $('pip').onclick=()=>voice(words)
-$('map').onclick=$('menuMap').onclick=openMap
+$('map').onclick=$('menuMap').onclick=()=>openAtlas('home')
 $('view').onclick=()=>{if(isLab()){labView=(labView+1)%3;yaw=[-.26,0,0][labView];zoom=1;positionCamera();return}topView=!topView;yaw=topView?0:-.13;zoom=topView?1.04:1;positionCamera()}
 $('audio').onclick=()=>{_muted=!_muted;saved.set('muted',_muted);if(!_muted)voice(words)}
-$('buildMode').onclick=()=>{if(!run){if(!free)chooseRoute(8);else{free=false;reset(true)}}}
+$('buildMode').onclick=()=>{if(!run){if(free&&!flight)openAtlas('math');else playPlanet('build')}}
 $('pause').onclick=()=>show('paused')
-$('again').onclick=()=>{if(isLab()){show('playing');if(run)finishLab(true);else labRender();return}if(free)delete data.builds[data.trip];else delete data.layouts[index];show('playing');reset(true)}
+$('again').onclick=()=>{
+ if(flight){
+  if(won){playPlanet(flight.key);return}
+  delete attempt.layout;show('playing');reset(true);return
+ }
+ if(quest){quest.layout=clone(quest.start);show('playing');reset(true);return}
+ if(isLab()){show('playing');if(run)finishLab(true);else labRender();return}
+ if(free)delete data.builds[data.trip];else delete data.layouts[index]
+ show('playing');reset(true)
+}
 $('continue').onclick=$('resume').onclick=()=>show('playing')
 let drag=null,pinch=null
 const fingers=new Map()
@@ -1956,6 +2232,10 @@ $('best').textContent = best === null ? '—' : formatScore(best);
 function show(next) {
   $('list').replaceChildren();$('pauseMenu').hidden=false;$('panelTitle').textContent='Orbit Rails';
   state = next;
+  $('sky').hidden=next!=='sky'
+  $('gameUI').inert=next!=='playing'
+  $('list').className=''
+  audioClip.pause()
   for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
 }
 
@@ -1988,6 +2268,13 @@ function frame() {
   const dt = Math.min(_clock.getDelta(), 0.18);       // a hidden window must not leap ahead
 
   if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
+  if(state==='sky'){
+    if(wasPressed('pause'))backAtlas()
+    if(wasPressed('mute')){if(_muted)audioClip.pause();refreshAtlas()}
+    _pressed.clear();_clicks.clear();_stepPressed.clear();_stepClicks.clear()
+    _accumulator=0
+    return
+  }
   if (state === 'help') {
     if (_pressed.size) show(_helpFrom);
   } else if (wasPressed('help') && state !== 'playing') {
@@ -2031,7 +2318,7 @@ function frame() {
 
 build();
 if (typeof resized === 'function') resized();
-reset();show('playing');
+openAtlas('home',false);
 renderer.setAnimationLoop(frame);
 </script>
 </body>

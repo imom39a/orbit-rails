@@ -1,14 +1,37 @@
 # Orbit Rails
 
-Build a 3D marble run in space and experiment with gravity, ramps, loops, jumps and dominoes. Orbit Rails also has 62 math missions, seven guided Build trails and a railway workshop.
+Build a 3D marble run, get a rover across a gap, or plan a railway through the stars. Pip guides each experiment with prerecorded speech and playful feedback. All game logic and narration run locally. There is no AI service, microphone, login or API key.
 
 ## Start playing
 
-Open **Super + Space → Game Vibes → Orbit Rails** or use your home Wi-Fi bookmark. A new game opens in the **3D Marble Lab**. From an older save, tap **3D Lab** or choose **Map → 3D Marble Lab**. Tap the robot to hear Pip's instructions again.
+Choose a planet on the home screen or tap **Play with Pip** for a math activity. **Continue** returns to a recent activity. Tap the house to come home and tap Pip to hear a prompt again.
+
+- **Marble Lab** has free building, five editable examples and 14 optional challenges.
+- **Math Galaxy** has six replayable activities. **All lessons** opens the original 62 missions by name, grouped into 12 worlds.
+- **Rail Trails** has seven guided routes and the **Your own railway** workshop.
+
+## Math Galaxy
+
+Tap a planet for more of one activity. **Pip’s pick** favors a less practiced activity and rotates to a different one after a win. Try asking the child to make a prediction before tapping the big action button.
+
+| Activity | Try together |
+| --- | --- |
+| Domino Hop | Fill the gaps. Will the last hop land on the star or go past it? |
+| Rover Rescue | Cover the gap with rails. Can a different number of rails make the same length? |
+| Echo Tunes | Finish the tune. Clap the repeating part or play it backwards like a mirror. |
+| Fair Shares | Divide the marbles evenly. What stays the same when you move one? |
+| Cargo Sort | Pack the toys by shape. What changes if you sort by color? |
+| Star Paths | Collect the stars in exactly the given number of steps. Can you add two steps and still reach the flag? |
+
+After some wins, a yellow button offers another way to solve the same puzzle. Tap **Next** for a fresh one. The light bulb opens Pip’s hints, a demonstration, and controls to change difficulty or get a new puzzle.
+
+Pip remembers progress separately for each activity and for building. Two wins in a row without help or missed attempts move the next puzzle up a level, from Explore to Stretch to Expert. After two or more misses on a puzzle, finishing it moves the next puzzle down a level where possible. Hints and demonstrations keep the win and reset the streak. The dots under a planet show the current challenge level.
 
 ## 3D Marble Lab
 
-Start with **Roller coaster**. Tap **Run** and follow the red marble to the checkered flag. Lower the start from five blocks to four and run again. What changed? Turn on **Slow** to watch the marble lose contact inside the loop. Try six blocks and watch the jump instead.
+Tap **★ Challenge** to hear a goal. Tap **Play** to try it, **Another** to hear a different one, or **Keep building** to stay in free play. Pip may suggest a change to a copy of your track, such as fixing a loop where the marble fell. Otherwise you get a separate starter track. Tap the light bulb with the question mark to predict whether the marble will reach the flag. **Run** also works without a prediction. Use **★ Goal** for a hint, **★ Next** after a win, or **Exit** to return to your own track. The challenge uses a separate save and never replaces your design.
+
+For a free experiment, choose **Tracks → Roller coaster**. Tap **Run** and follow the red marble to the checkered flag. Lower the start from five blocks to four and run again. What changed? Turn on **Slow** to watch the marble lose contact inside the loop. Try six blocks and watch the jump instead.
 
 To build from scratch, open **Tracks → My track**.
 
@@ -37,12 +60,12 @@ On **First delivery**, draw from the red marble through the gold star to the che
 
 **Trails** lets you jump between builds. Find paths around rocks, collect stars in order, plan with an eight-rail budget, stretch a route to exactly ten, then place dominoes on every second step. In **Your own railway**, compare your latest path with your shortest one. Saved designs from the old Build board are in that workshop.
 
-**Lessons** returns to the campaign. Try playing a repeating tune in Prism Peaks or driving over a bridge in Gear Galaxy. In Luna Lagoon, drag from one plate to another to move a marble. Ask what changed and what stayed the same.
+**Math Galaxy → All lessons** opens the campaign. Try playing a repeating tune in Prism Peaks or driving over a bridge in Gear Galaxy. In Luna Lagoon, drag from one plate to another to move a marble. Ask what changed and what stayed the same.
 
-- **Map** opens all worlds. A check means a completed activity, including a win after watching Pip. It does not certify mastery.
-- **Trails** in the lab opens the railway challenges. Tap adjoining squares or drag from the marble. Tap a previous square to remove the track after it. Test partial runs or reach the finish. Clear and undo let you try another idea. **Lessons** brings you back.
+- A check beside a lesson or trail means a completed activity, including a win after watching Pip. It does not certify mastery.
+- In a trail, tap adjoining squares or drag from the marble. Tap a previous square to remove the track after it. Test partial runs or reach the finish. Clear and undo let you try another idea.
 - Drag the background to rotate, scroll to zoom and tap the camera to switch angles. In the lab, try the overhead and side views. Arrow keys cycle build spots, Enter activates a spot, Space runs, Backspace undoes, M toggles audio, Esc pauses. Q at pause returns to Game Vibes.
-- Choose **Restart mission** under pause for a fresh attempt. Each mission's unfinished layout, completed missions and the workshop are saved locally in the browser. Use the same launcher each time. The earlier quiz save is separate.
+- Choose **Restart mission** under pause for a fresh attempt. The browser saves unfinished layouts, completed missions, lab tracks, the workshop and Pip’s progress locally. Keep using the same browser and site address. A preview and the public site have separate progress. The earlier quiz save is separate.
 
 ## Parent guide
 
@@ -67,9 +90,14 @@ This is an original early-math sequence with introductory reasoning challenges. 
 
 ## Run and maintain
 
-Open index.html in a WebGL 2 browser or serve this folder locally. No account or network is required. The narration is synthetic English generated offline with Kokoro using the af_heart voice. The mission rules are in course.js, the 3D track geometry and physics are in lab.js, and the scene and controls are in index.html. Audio lives in voice/. Three.js and Fredoka licenses are included.
+Open `index.html` in a WebGL 2 browser or serve this folder locally. No install or build step is required. English narration was generated offline with Kokoro using the af_heart voice. Three.js and Fredoka licenses are included.
 
-Run `node test.mjs` to check all 62 demonstrations, the eight route examples, alternate solutions, constraints, lab designs, physics outcomes and voice files. To refresh the installed copy, copy index.html, style.css, course.js, lab.js, icon.svg, touch.png, three.min.js, the woff2 font and the voice directory into ~/Games/vibes/orbit-rails/.
+- `atlas.js`, `atlas.css` and `worlds.js` draw the home screen and destination menus.
+- `galaxy.js` generates puzzles and chooses difficulty. `course.js` holds lesson rules and shared moves.
+- `lab.js` models tracks and physics. `challenges.js` chooses and checks building goals.
+- `index.html` and `style.css` handle the 3D scenes and controls. Pip’s new scripts are in `pip.js` and the recordings live in `voice/`.
+
+Run `node test.mjs` to check the 62 lesson demonstrations, generated puzzles and follow-ups at all three levels, adaptive behavior, eight routes, lab physics, challenge solutions, track safety and voice files. Test interactions in a WebGL 2 browser too. For a standalone copy, include `index.html`, all CSS and JS files, `icon.svg`, `touch.png`, the WOFF2 font and the entire `voice/` folder.
 
 ## Phones and iPads
 
