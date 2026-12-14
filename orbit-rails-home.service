@@ -1,0 +1,15 @@
+[Unit]
+Description=Orbit Rails on home Wi-Fi
+
+[Service]
+Type=simple
+WorkingDirectory=%h/code/game-time
+EnvironmentFile=%h/.config/orbit-rails/home.env
+ExecStart=/usr/bin/python -I %h/code/game-time/play-wifi.py
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=default.target

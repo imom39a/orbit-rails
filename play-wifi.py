@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 import secrets
 import shutil
+import socket
+import time
 import subprocess
 from urllib.parse import urlsplit
 
@@ -16,23 +18,41 @@ assets = {p:root/p for p in [
     'touch.png', 'icon.svg', 'fredoka-latin-600-normal.woff2'
 ]}
 assets.update({'voice/'+p.name:p for p in (root/'voice').glob('*.mp3')})
-addresses = json.loads(subprocess.check_output(['ip','-j','-4','address','show','up']))
-interfaces = [a for dev in addresses if dev['ifname'].startswith(('wl','en','eth'))
-              for a in dev['addr_info'] if a['scope']=='global' and ipaddress.ip_address(a['local']).is_private]
-if not interfaces:
-    raise SystemExit('Connect this computer to a private home network first.')
-addr=interfaces[0]
-host=addr['local']
+profile=os.environ.get('ORBIT_HOME_PROFILE')
 port=int(os.environ.get('ORBIT_PORT', '8785'))
-network=ipaddress.ip_network(f"{host}/{addr['prefixlen']}",strict=False)
-prefix='/'+secrets.token_urlsafe(16)+'/'
+prefix='/'+(os.environ.get('ORBIT_PATH') or secrets.token_urlsafe(16))+'/'
+local_name=socket.gethostname().split('.')[0].lower()+'.local'
+
+def binding():
+    """Only serve a persistent game on the configured NetworkManager profile."""
+    device=None
+    if profile:
+        active=subprocess.check_output(
+            ['nmcli','-t','-f','UUID,DEVICE','connection','show','--active'],
+            text=True,timeout=5)
+        device=next((line.split(':',1)[1] for line in active.splitlines()
+                     if line.startswith(profile+':')),None)
+        if not device:
+            return None
+    addresses=json.loads(subprocess.check_output(
+        ['ip','-j','-4','address','show','up'],timeout=5))
+    for dev in addresses:
+        if device and dev['ifname']!=device:
+            continue
+        if not device and not dev['ifname'].startswith(('wl','en','eth')):
+            continue
+        for a in dev['addr_info']:
+            interface=ipaddress.ip_interface(f"{a['local']}/{a['prefixlen']}")
+            if a['scope']=='global' and interface.ip.is_private:
+                return str(interface.ip),interface.network
+    return None
 
 class Game(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*args):
         pass
     def send_head(self):
         path=urlsplit(self.path).path
-        if self.headers.get('Host')!=f'{host}:{port}' or not path.startswith(prefix):
+        if self.headers.get('Host','').lower() not in self.server.hosts or not path.startswith(prefix):
             return self.send_error(404)
         asset=assets.get(path[len(prefix):] or 'index.html')
         if not asset or not asset.is_file() or asset.is_symlink():
@@ -63,15 +83,46 @@ class Game(http.server.SimpleHTTPRequestHandler):
 
 class Local(http.server.ThreadingHTTPServer):
     def verify_request(self,request,client_address):
-        return ipaddress.ip_address(client_address[0]) in network
+        return ipaddress.ip_address(client_address[0]) in self.network
 
-with Local((host,port),Game) as server:
-    url=f'http://{host}:{port}{prefix}'
-    print(url,flush=True)
-    if shutil.which('qrencode'):
-        subprocess.run(['qrencode','-t','ANSIUTF8',url])
-    print('Scan on the same trusted Wi-Fi. Keep this window open. Ctrl+C stops sharing.')
-    print(f'If blocked, inbound TCP {port} needs permission from your device on {network}.')
-    print('This launcher makes no firewall changes.')
-    try:server.serve_forever()
-    except KeyboardInterrupt:pass
+    def service_actions(self):
+        if profile and time.monotonic()>=self.check_at:
+            self.check_at=time.monotonic()+5
+            if binding()!=self.bound:
+                # Let the context manager close the old listener before rebinding.
+                raise NetworkChanged
+
+class NetworkChanged(Exception):
+    pass
+
+def main():
+    while True:
+        bound=binding()
+        if not bound:
+            if not profile:
+                raise SystemExit('Connect this computer to a private home network first.')
+            time.sleep(5)
+            continue
+        host,network=bound
+        with Local((host,port),Game) as server:
+            server.bound=bound
+            server.network=network
+            server.hosts={f'{host}:{port}',f'{local_name}:{port}'}
+            server.check_at=time.monotonic()+5
+            if not profile:
+                url=f'http://{host}:{port}{prefix}'
+                print(url,flush=True)
+                if shutil.which('qrencode'):
+                    subprocess.run(['qrencode','-t','ANSIUTF8',url])
+                print('Scan on the same trusted Wi-Fi. Ctrl+C stops sharing.')
+                print(f'Inbound TCP {port} needs permission from your device on {network}.')
+            try:
+                server.serve_forever()
+            except NetworkChanged:
+                continue
+
+if __name__=='__main__':
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass

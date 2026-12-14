@@ -46,6 +46,18 @@ Run `node test.mjs` to check the 62 demonstrations, representative rules and voi
 
 Use a modern WebGL 2 browser. Portrait and landscape are supported. Pinch the sky to zoom, drag to orbit, tap the camera to change view and tap Pip for audio. On small screens, pinch closer for precision with the longest bridges.
 
-On this Linux computer, run `./play-wifi.py` from the repository to show a QR code for the game. Scan it on another device connected to the same trusted home network. Leave the terminal open while playing. Ctrl+C stops sharing. A new session gets a new link. The launcher serves only the game files and accepts clients from the local subnet. It uses unencrypted HTTP. No child profile or progress is sent to the server.
+### Always-on home service
+
+This computer runs `orbit-rails-home.service` under the user's systemd manager. The service starts at boot with user lingering enabled, waits for the selected home Wi-Fi profile and rebinds after address changes. The display can turn off, but sleep, shutdown and loss of home Wi-Fi interrupt play. Avahi provides the computer's .local name. Use the same bookmark each time because progress is stored by browser origin.
+
+The local file `~/.config/orbit-rails/home.env` holds ORBIT_PORT, ORBIT_HOME_PROFILE (NetworkManager connection UUID) and ORBIT_PATH (the persistent random URL component). Keep this file outside Git. The service reads the game from this checkout. Only share the bookmark with trusted people. The local game uses TCP 53317, which can conflict with LocalSend. No firewall changes are made.
+
+- Check with `systemctl --user status orbit-rails-home`.
+- Stop with `systemctl --user disable --now orbit-rails-home`.
+- Restore with `systemctl --user enable --now orbit-rails-home`.
+
+### Temporary sharing
+
+For a separate temporary session, run `./play-wifi.py` from the repository to show a QR code for the game. Scan it on another device connected to the same trusted home network. Leave the terminal open while playing. Ctrl+C stops sharing. A new session gets a new link. The launcher serves only the game files and accepts clients from the local subnet. It uses unencrypted HTTP. No child profile or progress is sent to the server.
 
 The computer's firewall must permit inbound TCP 8785 from the playing device. Client isolation on a guest Wi-Fi network can also prevent connection. The launcher changes neither setting. Browser progress is separate on each device.
