@@ -58,3 +58,59 @@ for(let i=30;i<=34;i++){
  assert.ok(complete(i,points))
 }
 console.log('All route examples, detours, constraints and reverse shapes passed.')
+
+import lab from './lab.js'
+import {readFileSync} from 'node:fs'
+const example=(slot,height,overrides={})=>lab.simulate({...lab.fresh(slot),height,...overrides})
+for(const [i,[name]] of lab.presets.entries()){
+ for(let height=0;height<=6;height++){
+  for(const wide of [0,1]){
+   const track={...lab.fresh(i),height,wide},snapshot=JSON.stringify(track)
+   const {frames,reason,time}=lab.simulate(track)
+   assert.equal(JSON.stringify(track),snapshot)
+   assert.ok(frames.length>=2&&time>0,name)
+   for(const [j,p] of frames.entries()){
+    assert.ok([p.x,p.y,p.z,p.time,p.speed].every(Number.isFinite))
+    if(j)assert.ok(p.time>frames[j-1].time)
+   }
+   if(reason==='labWin'){
+    const {end}=lab.plan(track),last=frames.at(-1)
+    for(const k of ['x','y','z'])assert.ok(Math.abs(last[k]-end[k])<1e-6,name)
+   }
+  }
+ }
+}
+assert.equal(example(1,0).reason,'labStall')
+assert.equal(example(1,4).reason,'labFall')
+assert.equal(example(1,5).loops,1)
+assert.equal(example(1,5).reason,'labWin')
+assert.equal(example(2,1).reason,'labShort')
+assert.equal(example(2,2).reason,'labWin')
+assert.equal(example(2,3).reason,'labWin')
+assert.equal(example(2,4).reason,'labFar')
+assert.ok(example(2,3).takeoff>example(2,2).takeoff)
+assert.equal(example(3,3).tipped,1)
+assert.equal(example(3,3).reason,'labGap')
+const close=example(3,3,{wide:0})
+assert.equal(close.tipped,6)
+assert.equal(close.reason,'labWin')
+assert.ok(close.events.every((e,j)=>!j||e.time>close.events[j-1].time))
+const coaster=example(4,5)
+assert.equal(coaster.reason,'labWin')
+assert.ok(coaster.takeoff>1&&coaster.loops===1&&coaster.tipped===3)
+assert.equal(example(4,6).reason,'labFar')
+assert.equal(example(5,0).reason,'labHigh')
+assert.ok(example(5,5).peak>example(5,5).bottom)
+const path=[...lab.fresh(5).path,['down',0],['down',0],['down',0]]
+assert.equal(lab.plan({deck:4,path}).end.y,0)
+assert.equal(lab.plan({deck:3,path}).error,'labLow')
+assert.equal(lab.plan({deck:6,path:[['up',1]]}).error,'labEdge')
+assert.equal(lab.plan({path:[['loop',3]]}).error,'labEdge')
+assert.equal(lab.plan({path:[['flat',2]]}).error,'labEdge')
+const crossing=rise=>({height:5,path:[['flat',0],['flat',0],[rise,1],[rise,1],['flat',2],['flat',2],['flat',3],['flat',3],['flat',3]]})
+assert.equal(lab.plan(crossing('flat')).error,'labEdge')
+assert.equal(lab.simulate(crossing('up')).reason,'labWin')
+for(const [,key] of readFileSync('index.html','utf8').matchAll(/"(lab[A-Z]\w+)":/g)){
+ assert.ok(existsSync('voice/'+key+'.mp3'),key)
+}
+console.log('Marble Lab runs, speed, height, clearance, loops, jumps, dominoes and audio passed.')

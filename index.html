@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#10133a"><link rel="apple-touch-icon" href="touch.png"><title>Orbit Rails</title><meta name="description" content="Build marble runs, launch rockets and explore twelve worlds with Pip.">
-<script src="three.min.js"></script><script src="course.js"></script>
+<script src="three.min.js"></script><script src="course.js"></script><script src="lab.js"></script>
 <link rel="stylesheet" href="style.css"></head><body>
 <svg style="position:absolute;width:0;height:0"><defs>
 <g id="sound" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path fill="currentColor" stroke-linejoin="round" d="M3 9H6L11 5V19L6 15H3Z"/><path d="M15 9Q18 12 15 15M18 5Q25 12 18 19"/></g>
@@ -17,7 +17,12 @@
 <button id="audio" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><use href="#sound"/></svg></button>
 <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" stroke="white" stroke-width="5" stroke-linecap="round"><path d="M8 6V18M16 6V18"/></svg></button></header>
 <button id="trails" hidden>Trails</button><div id="counter"></div>
-<div id="moving" hidden></div><div id="targets"></div>
+<div id="moving" hidden></div><div id="labHud" hidden>
+ <div id="elevation"><button id="lower" aria-label="Lower start">−</button><div><small>START HEIGHT</small><strong id="blocks"></strong></div><button id="raise" aria-label="Raise start">+</button></div>
+ <div id="labOptions"><button id="designs">Tracks</button><button id="slow" aria-pressed="false">Slow</button><button id="spacing"></button><button id="deckLevel" title="Change deck height"></button><button id="clearLab">Clear</button></div>
+ <div id="measure"></div>
+</div>
+<div id="targets"></div>
 <div id="side"><button id="buildMode" title="Build trails"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"><path d="M12 2L22 7V17L12 22L2 17V7ZM2 7L12 12L22 7M12 12V22M7 5L17 10"/></svg><span>Build</span></button>
 <button id="music" aria-label="Background music"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5L21 2V17A4 3 0 1 1 18 14V7L11 9V19A4 3 0 1 1 8 16Z"/></svg></button>
 <button id="view" title="Change view" aria-label="Change camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg></button></div>
@@ -339,13 +344,19 @@ function label(p,str,x,y,z,size,col=milk){
  }
  const m=put(p,new T.Sprite(labels.get(key)),x,y,z);m.renderOrder=8;m.scale.set(3.2*size,size,1);return m
 }
-function tube(p,pts,r,col,basic=false){
+function tube(p,pts,r,col,basic=false,segments=pts.length*2,sides=10){
  const curve=new T.CatmullRomCurve3(pts)
- const g=new T.TubeGeometry(curve,Math.max(8,pts.length*2),r,10)
+ const g=new T.TubeGeometry(curve,Math.max(8,segments),r,sides)
  g.userData.temporary=true
  return shape(p,g,col,0,0,0,basic)
 }
-function empty(g){g.traverse(m=>{if(m.geometry?.userData.temporary)m.geometry.dispose()});g.clear()}
+function empty(g){
+ g.traverse(m=>{
+  if(m.isInstancedMesh)m.dispose()
+  if(m.geometry?.userData.temporary)m.geometry.dispose()
+ })
+ g.clear()
+}
 function pad(p,x,y,z,r,col){
  const base=group(p,x,y,z)
  cyl(base,0,.09,0,r,.19,navy,r*.93,12)
@@ -498,19 +509,29 @@ function resized(){
  backdrop();positionCamera()
 }
 function positionCamera(){
- const tilt=topView ? .99 : (camera.aspect<1.05 ? .69 : .54)
- const d=free?Math.max((height()*1.49+1.4)*(innerHeight<480?1.78:1.49),(width()*1.49+1.4)*(camera.aspect>1?1.33:1.02)/camera.aspect)/zoom:Math.max(innerHeight<490?16.8:14.6,Math.min(22.8,15.2+Math.max(0,camera.aspect-.7)*10)/camera.aspect)/zoom
+ const tilt=isLab()?[.53,1.37,.17][labView]:topView ? .99 : (camera.aspect<1.05 ? .69 : .54)
+ const d=isLab()?Math.max(innerHeight<480?19.5:16.9,(camera.aspect>1?21.5:18.9)/camera.aspect)/zoom:free?Math.max((height()*1.49+1.4)*(innerHeight<480?1.78:1.49),(width()*1.49+1.4)*(camera.aspect>1?1.33:1.02)/camera.aspect)/zoom:Math.max(innerHeight<490?16.8:14.6,Math.min(22.8,15.2+Math.max(0,camera.aspect-.7)*10)/camera.aspect)/zoom
  camera.left=-d*camera.aspect/2;camera.right=-camera.left;camera.top=d/2;camera.bottom=-d/2
- camera.position.set(Math.sin(yaw)*25*Math.cos(tilt),25*Math.sin(tilt)+.7,Math.cos(yaw)*25*Math.cos(tilt))
- camera.lookAt(0,.7,0);camera.updateProjectionMatrix();camera.updateMatrixWorld()
+ const targetY=isLab()?.83:.7
+ camera.position.set(Math.sin(yaw)*25*Math.cos(tilt),25*Math.sin(tilt)+targetY,Math.cos(yaw)*25*Math.cos(tilt))
+ camera.lookAt(0,targetY,0);camera.updateProjectionMatrix();camera.updateMatrixWorld()
+ if(isLab())frameEnd(d)
  for(const t of targets){
   const v=t.pos.clone().project(camera),u=innerHeight/d
-  Object.assign(t.b.style,{left:(v.x+1)*50+'%',top:(1-v.y)*50+'%',width:Math.max(free?24:mode==="bridge"||mode==="decimal"||mode==="paint"||mode==="chain"?Math.min(32,8.5*u/layout.length):29,t.w*u)+'px',height:Math.max(free?23:32,t.h*u)+'px'})
+  if(isLab()&&!t.b.classList.contains('joint')){
+   // Separate the three buttons when looking along a rail.
+   const center=labPosition(geometryLab.end).project(camera)
+   const dx=(v.x-center.x)*innerWidth/2,dy=(v.y-center.y)*innerHeight/2
+   const min=Math.min(57,Math.max(31,u*1.1))
+   const scale=Math.max(1,min/Math.max(.001,Math.hypot(dx,dy)))
+   v.x=center.x+(v.x-center.x)*scale;v.y=center.y+(v.y-center.y)*scale
+  }
+  Object.assign(t.b.style,{left:(v.x+1)*50+'%',top:(1-v.y)*50+'%',width:Math.max(isLab()?32:free?24:mode==="bridge"||mode==="decimal"||mode==="paint"||mode==="chain"?Math.min(32,8.5*u/layout.length):29,t.w*u)+'px',height:Math.max(isLab()?32:free?23:32,t.h*u)+'px'})
  }
 }
 
 let data=(!FIXED_SEED&&saved.get('expedition',null))||{level:0,done:[],layouts:{},path:[[0,2,0]]}
-data.trip??=0;data.trips??=[];data.builds??={7:data.path}
+data.trip??=8;data.trips??=[];data.builds??={7:data.path}
 let index=data.level,free=data.inYard??(data.level===0),layout=[],mode,arg,tool,historyStack=[],focus=-1,demo=null,run=null,won=false
 let model=[],buttons=[],words='',audioClip=new Audio(),lastW=0,age=0,ghost,ready=false,focusMarker
 const clone=a=>JSON.parse(JSON.stringify(a))
@@ -519,6 +540,7 @@ const starts=[0,5,10,15,20,25,30,35,41,46,51,57]
 const world=()=>starts.filter(start=>start<=index).length-1
 const worldSize=w=>(starts[w+1]??missions.length)-starts[w]
 function save(){
+ if(isLab())return labSave()
  data.inYard=free
  if(free){
   if(won&&!route().sandbox)delete data.builds[data.trip]
@@ -590,7 +612,7 @@ function say(key,play=true){
 function target(x,y,z,w,h,title,action,badge=''){
  const b=document.createElement('button');b.ariaLabel=title;b.title=title
  if(badge){b.className='badge';b.textContent=badge}
- b.onclick=e=>{if(!run&&!demo&&state==='playing'&&!won&&(!free||e.detail===0))action()}
+ b.onclick=e=>{if(!run&&!demo&&state==='playing'&&!won&&(!free||isLab()||e.detail===0))action()}
  $('targets').append(b);targets.push({pos:new V(x,y,z),b,w,h})
  return b
 }
@@ -862,6 +884,7 @@ function chooseRoute(j){
 function yardMap(){
  if(run)return
  show('paused');$('panelTitle').textContent='Build trails';$('pauseMenu').hidden=true
+ labMapButton()
  routes.forEach((r,i)=>{
   const b=document.createElement('button')
   b.className='trail'+(i===data.trip?' now':'')
@@ -1181,6 +1204,438 @@ function days(){
  $('counter').textContent=names[layout[0]]
 }
 
+const L=MarbleLab
+const isLab=()=>free&&data.trip===8
+data.lab??={slot:4,designs:{},records:{}}
+const lab=data.lab
+const labPreset=()=>L.presets[lab.slot]
+Object.assign(lines,{
+ "labIntro": "Welcome to the marble lab! Press Run. Then change the start height and try again.",
+ "labBuild": "Pick a piece. Tap a glowing plus to build. The flag moves with your track.",
+ "labLoop": "Can the marble go upside down? Start low. Raise the tower one block at a time until the marble makes the loop.",
+ "labJump": "Can you land on the green rails? A higher start makes the marble fly farther.",
+ "labDomino": "Watch the dominoes. Change the spacing. Can the first one reach the next?",
+ "labRise": "Going up slows the marble down. Watch what happens when it rolls back down a ramp.",
+ "labStall": "The marble ran out of speed. Raise the start or change an uphill ramp.",
+ "labFall": "It fell inside the loop! A faster marble can stay on the track. Try a higher start.",
+ "labShort": "It fell short. Raise the start one block to jump farther.",
+ "labFar": "It flew too far! Lower the start one block to land sooner.",
+ "labGap": "The chain stopped! The dominoes are too far apart. Tap Gap to move them closer.",
+ "labWin": "All the way to the flag! Now change one thing. Predict what will happen before you run it again.",
+ "labFaster": "Your marble was faster this time. Look at the two speed numbers.",
+ "labSlower": "Your marble was slower this time. What did you change?",
+ "labEdge": "That piece needs more room. Try a different direction or a shorter rail.",
+ "labLow": "We reached the ground! Build up first, or start on a taller deck.",
+ "labEnd": "Try adding a piece after the flag. The track can turn left or right.",
+ "labClose": "Closer dominoes can pass the push along the line.",
+ "labWide": "Will the dominoes still touch when we spread them out?",
+ "labHigher": "A taller start stores more energy. See how fast the marble goes at the bottom.",
+ "labLower": "A lower start stores less energy. Will the marble still reach the flag?",
+ "labChoice": "Tap an example to try it. Your own track is saved separately.",
+ "labMountain": "Count the blue bands under the flag. Build down one block at a time. How many more ramps will reach the ground?",
+ "labDeck": "Each blue band is one block. Tap Deck to change how high your first rail starts.",
+ "labStart": "Choose a piece and tap a plus. Tap Deck to start high and build downhill.",
+ "labDown": "Going downhill makes the marble faster. Count how many ramps you can fit before you reach the ground.",
+ "labChain": "All the dominoes fell! When they are close, one pushes the next. Can you make a longer chain?",
+ "labLoopWin": "You made it around the loop! Speed helps the marble stay on the track at the very top.",
+ "labJumpWin": "You landed on the green rails! Try starting even higher. Will the marble fly too far?",
+ "labHigh": "The deck is higher than the start. Raise the start so the marble can roll down.",
+ "labLevel0": "Ground level! We are zero blocks high.",
+ "labLevel1": "1 block high.",
+ "labLevel2": "2 blocks high.",
+ "labLevel3": "3 blocks high.",
+ "labLevel4": "4 blocks high.",
+ "labLevel5": "5 blocks high.",
+ "labLevel6": "6 blocks high.",
+ "labRide": "Follow the red marble. Watch the speed bar as it goes up and down."
+})
+const scaleLab=1.4
+const labPosition=p=>new V((p.x-5)*scaleLab,(p.y+.54)*scaleLab,(p.z-3)*scaleLab)
+let geometryLab,labPiece='flat',slow=false,labView=0,falling=[],markers=[],labCursor=0,finishLabel,airTrail
+const paths={
+ flat:'M3 9H33M3 18H33M9 7V20M18 7V20M27 7V20',
+ up:'M3 21L32 5M32 5V21H3M18 14V21',
+ down:'M3 5L32 21H3V5M18 14V21',
+ loop:'M2 22H18C33 22 33 3 18 3S3 22 18 22H34',
+ jump:'M2 21Q8 21 13 14M24 20H34M16 10L17 9M21 8H22M26 10L27 11',
+ domino:'M4 22V6H9V22ZM15 22L13 6L18 5L20 21ZM27 22L22 8L27 6L32 20Z'
+}
+function labSave(){
+ lab.designs[lab.slot]=clone(layout)
+ data.inYard=true
+ if(!FIXED_SEED)saved.set('expedition',data)
+}
+function labPlace(p){marble.rotation.set(0,0,0);marble.position.copy(labPosition(p));marble.scale.setScalar(.246)}
+function labEdit(next,message){
+ if(run||!isLab())return
+ const ramp=next.path.length>layout.path.length&&['up','down'].includes(next.path.at(-1)[0])
+ const result=L.plan(next)
+ if(result.error){say(result.error);sound(192,.16,'sine');return}
+ historyStack.push(layout);if(historyStack.length>70)historyStack.shift()
+ layout=next;labRender();labSave()
+ sound(440+layout.path.length*12,.13,'triangle',690,.1)
+ if(ramp)say('labLevel'+(result.end.y*2))
+ else if(message)say(message)
+ else say('labBuild',false)
+}
+function editHeight(n){
+ const h=layout.height+n
+ if(h>=0&&h<=6)labEdit({...layout,height:h},n>0?'labHigher':'labLower')
+}
+function labTracks(){
+ if(run)return
+ show('paused');$('pauseMenu').hidden=true;$('panelTitle').textContent='Marble lab'
+ voice('labChoice')
+ L.presets.forEach(([name],i)=>{
+  const b=document.createElement('button');b.className='trail'+(lab.slot===i?' now':'')
+  b.textContent=name;b.onclick=()=>{lab.slot=i;chooseRoute(8)}
+  $('list').append(b)
+ })
+ const restart=document.createElement('button')
+ restart.className='trail';restart.textContent='Restore example';restart.disabled=!lab.slot
+ restart.onclick=()=>{show('playing');labEdit(L.fresh(lab.slot),labPreset()[4])}
+ $('list').append(restart)
+ const trails=document.createElement('button');trails.className='trail';trails.textContent='Build trails';trails.onclick=yardMap
+ $('list').append(trails)
+}
+$('designs').onclick=labTracks
+$('raise').onclick=()=>editHeight(1)
+$('lower').onclick=()=>editHeight(-1)
+$('slow').onclick=()=>{slow=!slow;$('slow').setAttribute('aria-pressed',String(slow))}
+$('spacing').onclick=()=>labEdit({...layout,wide:1-layout.wide},layout.wide?'labClose':'labWide')
+$('clearLab').onclick=()=>labEdit({...layout,path:[]},'labStart')
+$('deckLevel').onclick=()=>labEdit({...layout,deck:(layout.deck+1)%7},'labDeck')
+function labTools(){
+ $('tools').replaceChildren()
+ for(const [key,title] of Object.entries(L.names)){
+  const b=document.createElement('button')
+  b.innerHTML='<svg viewBox="0 0 36 26" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="'+paths[key]+'"/></svg>'+title
+  b.className=labPiece===key?'active':''
+  b.setAttribute('aria-pressed',String(labPiece===key))
+  b.onclick=()=>{
+   if(run)return
+   labPiece=key;labRender()
+   const m=({loop:'labLoop',jump:'labJump',domino:'labDomino',up:'labRise',down:'labDown'})[key]
+   say(m||'labBuild',true)
+  }
+  $('tools').append(b)
+ }
+}
+// The studded deck stays below the rail plane. Discrete collars show half-metre units.
+function labBoard(){
+ for(const [y,w,d,color] of [[-.45,16.02,10.53,navy],[-.29,15.95,10.46,aqua],[-.17,15.87,10.38,'#314174']])
+  block(board,0,y,0,w,.24,d,color,.11)
+ for(let j=0;j<L.depth;j++)for(let i=0;i<L.width;i++){
+  const x=(i-5)*scaleLab,z=(j-3)*scaleLab
+  block(board,x,.012,z,1.359,.13,1.359,(i+j)%2?'#455e9a':'#425991',0)
+  cyl(board,x,.091,z,.147,.035,'#7898ca',.147,12)
+  cyl(board,x,.116,z,.084,.024,navy,.084,12)
+ }
+ for(const x of [-7.5,7.5])for(let k=-3;k<=3;k++)block(board,x,.007,k*1.36,.11,.04,.71,aqua,.02)
+}
+function pedestal(p,launch=false){
+ const {x,y,z}=labPosition(p),h=y-.39
+ const lower=geometryLab.used.some(t=>t.x===p.x&&t.z===p.z&&t.max+.8<p.y)
+ if(lower)return
+ cyl(board,x,.17,z,launch?.59:.405,.18,navy,launch?.66:.46,12)
+ cyl(board,x,.277,z,launch?.54:.37,.091,launch?gold:milk,launch?.58:.4,12)
+ if(h>.31){
+  cyl(board,x,(h+.26)/2,z,launch?.33:.2,h-.26,milk,launch?.41:.23,12)
+  for(let j=1;j<=Math.round(2*p.y);j++){
+   cyl(board,x,.37+(j-.5)*.7,z,launch?.409:.233,.118,launch?'#ff8250':blue,launch?.409:.233,12)
+  }
+ }
+ cyl(board,x,h,z,.39,.143,navy,.32,12)
+}
+function railSection(points){
+ // Keep the rails on opposite sides through a vertical loop.
+ const sides=[[],[]]
+ for(let i=0;i<points.length;i++){
+  const p=points[i],u=labPosition(p)
+  const [a,b]=L.directions[p.dir]
+  let across=new V(-b,0,a)
+  if(p.angle===undefined){
+   const before=points[Math.max(0,i-1)],after=points[Math.min(points.length-1,i+1)]
+   across.set(before.z-after.z,0,after.x-before.x).normalize()
+  }
+  for(let j=0;j<2;j++){
+   const q=u.clone().addScaledVector(across,j?.177:-.177)
+   // Contact lies inward on the top of a loop.
+   const angle=p.angle||0
+   q.y-=.232*Math.cos(angle)
+   q.x+=.232*a*Math.sin(angle);q.z+=.232*b*Math.sin(angle)
+   sides[j].push(q)
+  }
+ }
+ for(const edge of sides){
+  const segments=Math.ceil(points.length*.66)
+  tube(board,edge,.091,'#2488df',false,segments,8)
+  tube(board,edge.map(v=>v.clone().add(new V(0,.061,.035))),.042,'#97faff',true,segments,6)
+ }
+ let last=-1
+ points.forEach((p,i)=>{
+  if(p.meters-last<.41)return
+  last=p.meters
+  const center=sides[0][i].clone().lerp(sides[1][i],.5),dir=sides[1][i].clone().sub(sides[0][i])
+  const m=block(board,center.x,center.y-.03,center.z,.105,.105,.563,p.angle!==undefined?gold:milk,0)
+  m.rotation.y=Math.atan2(dir.x,dir.z)
+ })
+}
+function labDecor(){
+ const geo=geometryLab
+ pedestal({x:0,z:2,y:layout.height/2},true);pedestal(geo.start)
+ const start=labPosition(geo.sections[0][0])
+ ring(board,start.x,start.y-.265,start.z,.461,.069,gold)
+ label(board,'START',start.x,start.y+.65,start.z,.69,'#fff196')
+ for(const span of geo.spans){
+  const {end,p,kind,a,b,n}=span
+  pedestal(end)
+  if(kind==='jump'){
+   const mid=labPosition({x:p.x+a*2.31,y:p.y,z:p.z+b*2.31})
+   const deck=block(board,mid.x,mid.y-.36,mid.z,1.32,.12,.91,'#1db279',.04)
+   deck.rotation.y=b?pi/2:0
+   for(const sign of [-1,1]){
+    const rail=block(board,mid.x+b*sign*.41,mid.y-.201,mid.z+a*sign*.41,1.35,.18,.11,'#7aff95',.04)
+    rail.rotation.y=deck.rotation.y
+   }
+   for(const [offset,c] of [[.8,gold],[1.84,mint],[2.78,mint]]){
+    const v=labPosition({x:p.x+a*offset,y:p.y,z:p.z+b*offset})
+    const bar=block(board,v.x,v.y-.32,v.z,.146,.134,.95,c,.042)
+    bar.rotation.y=Math.atan2(b?-b:0,a)
+   }
+  }
+ }
+ const end=labPosition(geo.end)
+ const last=geo.spans.at(-1),dx=last?.a??1,dz=last?.b??0
+ const flagBase=finishPost(board,end.x+dz*.43,end.z-dx*.43)
+ flagBase.position.y=end.y-.29;flagBase.scale.setScalar(.69)
+ finishLabel=label(board,'FINISH',end.x,end.y+1.24,end.z,.66,'#c2ff91')
+ airTrail=group(board)
+ falling=geo.dominoes.map(({points,dir})=>points.map((p,j)=>{
+  const v=labPosition(p)
+  const tile=domino(v.x,v.z,j===1?1:2,.755,v.y-.23)
+  tile.rotation.order='YXZ';tile.rotation.y=-dir*pi/2;tile.scale.z=.72
+  return tile
+ }))
+}
+function labTarget(p,title,callback,cls){
+ const q=labPosition(p)
+ const b=target(q.x,q.y,q.z,.93,.93,title,callback)
+ b.classList.add(cls);return b
+}
+function labMarkers(){
+ $('targets').replaceChildren();targets=[];markers=[];labCursor=0
+ const tail=geometryLab.end
+ // Keep the flag visible while editing. Show its banner during the test.
+ finishLabel.visible=false
+ for(const [dir,[a,b]] of L.directions.entries()){
+  if(Math.abs(dir-tail.dir)===2)continue
+  const path=[...layout.path,[labPiece,dir]]
+  const plan=L.plan({...layout,path})
+  const p={x:tail.x+a,y:tail.y,z:tail.z+b}
+  if(p.x<0||p.x>=L.width||p.z<0||p.z>=L.depth)continue
+  const pos=labPosition(p)
+  const allowed=!plan.error
+  if(allowed){
+   const glow=ring(board,pos.x,pos.y-.26,pos.z,.47,.05,'#94ffba',true);pulses.push(glow)
+   markers.push(glow)
+  }
+  const button=labTarget(p,'Add '+L.names[labPiece]+' '+['east','south','west','north'][dir],()=>labEdit({...layout,path}),allowed?'extend':'blocked')
+  button.textContent=allowed?'+':'×'
+  button.setAttribute('aria-disabled',String(!allowed))
+ }
+ // Tap an earlier joint to trim, with one-step undo.
+ geometryLab.spans.slice(0,-1).forEach(({end},i)=>{
+  labTarget(end,'Cut after piece '+(i+1),()=>labEdit({...layout,path:layout.path.slice(0,i+1)}),'joint')
+ })
+}
+// Keep the next construction choices on screen, including at high zoom.
+function frameEnd(d){
+ if(!geometryLab||run||!targets.length)return
+ const p=labPosition(geometryLab.end).project(camera)
+ const x=innerWidth*(1+p.x)/2,y=innerHeight*(1-p.y)/2
+ const unit=scaleLab*innerHeight/d
+ const portrait=innerWidth<=innerHeight
+ const left=(portrait?1:$('labOptions').getBoundingClientRect().right+5)+unit+16
+ const right=innerWidth-(portrait?1:innerWidth-$('side').getBoundingClientRect().left+5)-unit-16
+ const top=(portrait?$('side'):$('measure')).getBoundingClientRect().bottom+unit+13
+ const bottom=$('tools').getBoundingClientRect().top-unit-16
+ const offset=(value,low,high)=>value-(low>high?(low+high)/2:T.MathUtils.clamp(value,low,high))
+ const dx=offset(x,left,right)*d/innerHeight,dy=offset(y,top,bottom)*d/innerHeight
+ camera.left+=dx;camera.right+=dx;camera.top-=dy;camera.bottom-=dy
+ camera.updateProjectionMatrix()
+}
+function labReadout(speed=null){
+ const prev=lab.records[lab.slot]||[]
+ const fmt=n=>n.toFixed(1)
+ const display=$('measure')
+ const bar=(n,color)=>'<i style="--speed:'+Math.round(n/7*100)+'%;--fill:'+color+'"></i>'
+ if(speed!==null){
+  const step=fmt(speed)
+  if(display.dataset.speed!==step){
+   display.dataset.speed=step
+   display.innerHTML=bar(speed,'#86f7c6')+step+' m/s'
+  }
+  return
+ }
+ const count=layout.path.length
+ $('counter').textContent=count+(count===1?' piece':' pieces')+'  ·  '+fmt(geometryLab.meters)+' m'
+ delete display.dataset.speed
+ if(!prev.length){display.textContent='1 block = 0.5 m';return}
+ const now=prev.at(-1),before=prev.at(-2)
+ display.innerHTML=(before?'Last '+bar(before.peak,'#c7b1ff')+fmt(before.peak)+' → ':'')+
+  'Top '+bar(now.peak,'#86f7c6')+fmt(now.peak)+' m/s'+
+  (now.jump?' · Jump '+fmt(now.jump)+' m':now.dom?' · '+now.dom+' fallen':'')
+}
+// Batch stationary pieces of the same kind. Leave animated objects independent.
+function batchLab(){
+ const batches=new Map()
+ for(const mesh of board.children){
+  if(!mesh.isMesh||mesh.geometry.userData.temporary)continue
+  const key=mesh.geometry.id+':'+mesh.material.id
+  if(!batches.has(key))batches.set(key,[])
+  batches.get(key).push(mesh)
+ }
+ for(const copies of batches.values()){
+  if(copies.length<3)continue
+  const first=copies[0],batch=new T.InstancedMesh(first.geometry,first.material,copies.length)
+  batch.castShadow=first.castShadow;batch.receiveShadow=first.receiveShadow
+  copies.forEach((mesh,i)=>{
+   mesh.updateMatrix();batch.setMatrixAt(i,mesh.matrix)
+   board.remove(mesh)
+  })
+  board.add(batch)
+ }
+}
+function labRender(){
+ empty(board);renderer.shadowMap.needsUpdate=true
+ targets=[];tiles=[];pulses=[];pickups=[];focus=-1
+ geometryLab=L.geometry(layout)
+ labBoard()
+ for(const section of geometryLab.sections)railSection(section)
+ labDecor()
+ batchLab()
+ labPlace(geometryLab.sections[0][0])
+ labTools();labMarkers();labReadout()
+ $('labHud').hidden=false
+ $('demo').hidden=true
+ $('tools').hidden=$('targets').hidden=false
+ $('counter').style.color='white'
+ $('blocks').textContent=layout.height+(layout.height===1?' block':' blocks')
+ $('backstep').disabled=!historyStack.length
+ $('lower').disabled=layout.height<=0
+ $('raise').disabled=layout.height>=6
+ $('spacing').hidden=!geometryLab.dominoes.length&&labPiece!=='domino'
+ $('spacing').textContent=layout.wide?'Gap: wide':'Gap: close'
+ $('spacing').title='Change domino spacing'
+ $('clearLab').hidden=!layout.path.length
+ $('deckLevel').hidden=!!layout.path.length
+ $('deckLevel').textContent='Deck '+layout.deck+' ↑'
+ positionCamera()
+ $('go').disabled=false
+ $('go').innerHTML='<svg viewBox="0 0 24 24"><use href="#play"/></svg>Run'
+}
+function labReset(speak){
+ mode='lab';tool=0;labPiece='flat';labView=0
+ layout=clone(lab.designs[lab.slot]||L.fresh(lab.slot))
+ $('world').textContent='3D Marble Lab'
+ $('mission').textContent=labPreset()[0]
+ topView=false;yaw=-.26;zoom=1
+ labRender();labSave()
+ say(!layout.path.length?'labStart':!lab.slot?'labBuild':labPreset()[4],speak)
+}
+function runLab(){
+ if(run){finishLab(true);return}
+ const sim=L.simulate(layout,geometryLab)
+ empty(airTrail);finishLabel.visible=true
+ labPlace(sim.frames[0])
+ say(layout.path.length?'labRide':'labEnd',false)
+ run={sim,t:0,i:0,travel:0}
+ $('tools').hidden=$('targets').hidden=true
+ $('labOptions').classList.add('testing')
+ $('backstep').disabled=$('lower').disabled=$('raise').disabled=true
+ $('go').textContent='Stop'
+ markers.forEach(m=>m.visible=false)
+ falling.flat().forEach(m=>m.rotation.z=0)
+ renderer.shadowMap.needsUpdate=true
+ positionCamera()
+ audioClip.pause()
+ sound(320,.26,'sine',660)
+}
+function finishLab(cancel=false){
+ const {sim}=run
+ run=null;$('labOptions').classList.remove('testing')
+ if(cancel){labRender();say('labBuild',false);return}
+ const records=lab.records[lab.slot]??=[]
+ const last=records.at(-1)
+ records.push({height:layout.height,peak:sim.peak,jump:sim.takeoff,dom:sim.tipped,reason:sim.reason})
+ if(records.length>2)records.shift()
+ labSave()
+ let msg=sim.reason
+ if(msg==='labWin'){
+  if(sim.takeoff&&lab.slot!==4)msg='labJumpWin'
+  else if(sim.loops&&lab.slot!==4)msg='labLoopWin'
+  else if(sim.tipped&&lab.slot!==4)msg='labChain'
+  else if(!layout.path.length)msg='labEnd'
+ }
+ if(sim.reason==='labWin'&&layout.path.length&&last&&last.reason==='labWin'&&Math.abs(last.peak-sim.peak)>.12)msg=sim.peak>last.peak?'labFaster':'labSlower'
+ const ok=sim.reason==='labWin'
+ sound(ok?660:275,.42,'sine',ok?880:196)
+ if(ok)sound(990,.62,'triangle')
+ say(msg);labReadout()
+ finishLabel.visible=false
+ renderer.shadowMap.needsUpdate=true
+ markers.forEach(m=>m.visible=true)
+ $('go').textContent='Again'
+ $('tools').hidden=$('targets').hidden=false
+ $('backstep').disabled=!historyStack.length
+ $('lower').disabled=layout.height===0;$('raise').disabled=layout.height===6
+ positionCamera()
+}
+function labAnimate(dt){
+ const r=run,{frames,events,time}=r.sim
+ r.t+=dt*(slow?.24:.8)
+ while(r.i<frames.length-2&&frames[r.i+1].time<=r.t){
+  const frame=frames[++r.i]
+  if(frame.air&&r.i%4===0){
+   const dot=labPosition(frame)
+   ball(airTrail,dot.x,dot.y,dot.z,.064,'#fff198',true)
+  }
+ }
+ const a=frames[r.i],b=frames[r.i+1],f=Math.min(1,(r.t-a.time)/(b.time-a.time))
+ marble.position.copy(labPosition(a)).lerp(labPosition(b),f)
+ const distance=a.travel+(b.travel-a.travel)*f
+ const axis=new V(b.z-a.z,0,a.x-b.x)
+ if(axis.lengthSq()>0&&!b.air)marble.rotateOnWorldAxis(axis.normalize(),(distance-r.travel)/.175)
+ r.travel=distance
+ if(r.lastFrame!==r.i){
+  r.lastFrame=r.i
+  labReadout(a.speed+(b.speed-a.speed)*f)
+ }
+ for(const event of events){
+  const u=(r.t-event.time)/.22
+  if(u<0)break
+  const tile=falling[event.group][event.j]
+  if(!tile.rotation.z)noise(.091,.15,1500+event.j*440)
+  if(u<=1.05)renderer.shadowMap.needsUpdate=true
+  tile.rotation.z=-1.49*Math.min(1,u*u)
+ }
+ if(r.t>=time+.22)finishLab()
+}
+function labUpdate(dt){
+ if(run){if(wasPressed('action'))finishLab(true);else labAnimate(dt);return}
+ if(wasPressed('action'))return runLab()
+ if(wasPressed('undo'))return undo()
+ const dir=wasPressed('left')?-1:wasPressed('right')?1:0
+ if(dir&&targets.length){
+  labCursor=(labCursor+dir+targets.length)%targets.length
+  targets.forEach(({b},i)=>b.classList.toggle('focus',i===labCursor))
+ }
+ if(wasPressed('select'))targets[labCursor]?.b.click()
+ if(wasPressed('up'))editHeight(1)
+ if(wasPressed('down'))editHeight(-1)
+}
+
 function invitation(){return free?'route'+data.trip:index+'start'}
 function reset(speak=false){
  $('demo').disabled=false;won=false;demo=run=null;ship.position.y=.36;flames.visible=false
@@ -1191,12 +1646,19 @@ function reset(speak=false){
  mode=free?'free':missions[index][0];arg=missions[index][2]
  track.visible=station.visible=ship.visible=mode==='chain'&&index<5
  land.visible=!free&&mode!=='bridge'&&mode!=='trace'
- marble.visible=free||track.visible||mode==='trace'
+ marble.rotation.set(0,0,0);marble.visible=free||track.visible||mode==='trace'
  $('trails').hidden=!free
  document.body.classList.toggle('yard',free)
+ document.body.classList.toggle('inLab',isLab())
+ $('labOptions').classList.remove('testing')
+ $('labHud').hidden=!isLab()
+ $('trails').textContent=isLab()?'Trails':'3D Lab'
+ $('buildMode').title=free?'Lessons':'3D Marble Lab'
+ $('buildMode').querySelector('span').textContent=free?'Lessons':'3D Lab'
+ if(isLab())return labReset(speak)
  $('world').textContent=free?'Build  ·  '+(data.trip+1)+' / 8':worlds[w][0]+'  ·  '+num+' / '+worldSize(w)
  $('mission').textContent=free?route().title:missions[index][1]
- $('buildMode').querySelector('span').textContent=free?'Lessons':'Build'
+
  layout=free?clone(data.builds[data.trip]||launchTile()):clone(data.layouts[index]||initial(index))
  tool=free?0:mode==='bridge'?arg[1][0]:1
  topView=['trace','paint','bridge','share','bins','value','free'].includes(mode);yaw=topView||free||mode==='clock'?0:-.13;zoom=1
@@ -1248,10 +1710,15 @@ function act(j,v=tool,modeling=false){
  }
 }
 function undo(){
+ if(isLab()){
+  if(!run&&historyStack.length){layout=historyStack.pop();labRender();labSave();say('labBuild',false)}
+  return
+ }
  if(run||won||demo||!historyStack.length)return
  layout=historyStack.pop();redraw();save();say(invitation(),false)
 }
 function showMe(){
+ if(isLab())return
  if(run||won)return
  if(demo){stopDemo();return}
  demo={before:layout,tool,steps:free?routeSample(route()):lesson(index),wait:1.2,step:0}
@@ -1278,6 +1745,7 @@ function stopDemo(){
  $('talk').textContent=lines[invitation()];words=invitation()
 }
 function launch(){
+ if(isLab())return runLab()
  if(won){
   if(free){chooseRoute(Math.min(data.trip+1,routes.length-1));return}
   if(index===missions.length-1){openMap();return}
@@ -1393,6 +1861,7 @@ function simulate(dt){
 }
 function update(dt){
  age+=dt
+ if(isLab())return labUpdate(dt)
  if(run)return simulate(dt)
  if(demo){
   demo.wait-=dt
@@ -1417,17 +1886,22 @@ function update(dt){
 }
 function draw(){
  dish.rotation.y=age*.46
- if(free)pickups.forEach(({g},i)=>{g.position.y=.86+.096*Math.sin(age*3+i);g.rotation.y=.29*Math.sin(age*2)})
+ if(free&&!isLab())pickups.forEach(({g},i)=>{g.position.y=.86+.096*Math.sin(age*3+i);g.rotation.y=.29*Math.sin(age*2)})
  pulses.forEach(m=>m.scale.setScalar(1+.095*Math.sin(age*4)))
  clouds.forEach((m,i)=>m.rotation.y=age*.12+i)
  $('audio').style.opacity=_muted?.5:1
  if(_muted||state!=='playing')audioClip.pause()
+}
+function labMapButton(){
+ const b=document.createElement('button');b.className='trail labLink';b.textContent='3D Marble Lab'
+ b.onclick=()=>chooseRoute(8);$('list').append(b)
 }
 function openMap(){
  if(run)return
  show('paused')
  $('panelTitle').textContent='World map'
  $('pauseMenu').hidden=true
+ labMapButton()
  const trails=document.createElement('button')
  trails.className='trail';trails.textContent='Build trails   ·   '+data.trips.length+' / 8';trails.onclick=yardMap;$('list').append(trails)
  worlds.forEach(([name,col,desc],w)=>{
@@ -1443,17 +1917,17 @@ function openMap(){
   $('list').append(a)
  })
 }
-$('trails').onclick=yardMap
+$('trails').onclick=()=>{if(!run){if(isLab())yardMap();else chooseRoute(8)}}
 $('backstep').onclick=undo
 $('go').onclick=launch
 $('demo').onclick=showMe
 $('pip').onclick=()=>voice(words)
 $('map').onclick=$('menuMap').onclick=openMap
-$('view').onclick=()=>{topView=!topView;yaw=topView?0:-.13;zoom=topView?1.04:1;positionCamera()}
+$('view').onclick=()=>{if(isLab()){labView=(labView+1)%3;yaw=[-.26,0,0][labView];zoom=1;positionCamera();return}topView=!topView;yaw=topView?0:-.13;zoom=topView?1.04:1;positionCamera()}
 $('audio').onclick=()=>{_muted=!_muted;saved.set('muted',_muted);if(!_muted)voice(words)}
-$('buildMode').onclick=()=>{if(!run){free=!free;reset(true)}}
+$('buildMode').onclick=()=>{if(!run){if(!free)chooseRoute(8);else{free=false;reset(true)}}}
 $('pause').onclick=()=>show('paused')
-$('again').onclick=()=>{if(free)delete data.builds[data.trip];else delete data.layouts[index];show('playing');reset(true)}
+$('again').onclick=()=>{if(isLab()){show('playing');if(run)finishLab(true);else labRender();return}if(free)delete data.builds[data.trip];else delete data.layouts[index];show('playing');reset(true)}
 $('continue').onclick=$('resume').onclick=()=>show('playing')
 let drag=null,pinch=null
 const fingers=new Map()
@@ -1470,7 +1944,7 @@ canvas.onpointermove=e=>{
  if(!fingers.has(e.pointerId))return
  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
  if(fingers.size===2&&pinch)zoom=T.MathUtils.clamp(pinch[1]*distance()/pinch[0],.75,1.55)
- else if(drag)yaw=T.MathUtils.clamp(drag[1]-(e.clientX-drag[0])*.005,-.58,.58)
+ else if(drag)yaw=isLab()?drag[1]-(e.clientX-drag[0])*.007:T.MathUtils.clamp(drag[1]-(e.clientX-drag[0])*.005,-.58,.58)
  positionCamera()
 }
 canvas.onlostpointercapture=e=>{fingers.delete(e.pointerId);drag=pinch=null}
