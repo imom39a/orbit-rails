@@ -1,6 +1,6 @@
 # Orbit Rails
 
-Build a chain reaction with Pip, send a marble through a space station and launch a rocket. The campaign has 62 hands-on missions. Free Build lets you experiment on a separate board.
+Draw a railway, rescue stars, play a pattern, balance a crossing and share cargo. The campaign has 62 missions, seven Build trails and an open workshop.
 
 ## Start playing
 
@@ -8,12 +8,16 @@ Open **Super + Space → Game Vibes → Orbit Rails**. Choose **Show me** to wat
 
 The original background music starts with your first interaction and gets quieter when Pip talks. Tap the music note to turn music off without muting Pip. The speaker controls all sound.
 
-For the first flight, place three dominoes. Run a chain with a gap and watch where it stops. Fill the gap and launch. Let the child explain what changed before going on. A short session with one idea is enough.
+On **First delivery**, draw from the red marble through the gold star to the checkered flag. Press **Test**. Count the steps together. Four steps touch five squares because the start is a square too. Replay using a detour and compare the lengths.
 
-- **Map** opens all worlds. A check means a finished launch, including launches after watching Pip. It does not certify mastery.
-- **Build** opens the workshop. Start at the red marble, select rail, domino or boost, then tap adjoining squares. Revisit a square to trim the path. Test partial runs or reach the finish. Clear and undo let you try another idea. **Lessons** brings you back.
+**Trails** lets you jump between builds. Find paths around rocks, collect stars in order, plan with an eight-rail budget, stretch a route to exactly ten, then place dominoes on every second step. In **Your own railway**, compare your latest path with your shortest one. Saved designs from the old Build board are in that workshop.
+
+**Lessons** returns to the campaign. Try playing a repeating tune in Prism Peaks or driving over a bridge in Gear Galaxy. In Luna Lagoon, drag from one plate to another to move a marble. Ask what changed and what stayed the same.
+
+- **Map** opens all worlds. A check means a completed activity, including a win after watching Pip. It does not certify mastery.
+- **Build** opens the latest trail. Tap adjoining squares or drag from the marble. Tap a previous square to remove the track after it. Test partial runs or reach the finish. Clear and undo let you try another idea. **Lessons** brings you back.
 - Drag the background to rotate, scroll to zoom and tap the camera for a second angle. Arrow keys cycle build spots, Enter activates a spot, Space runs, Backspace undoes, M toggles audio, Esc pauses. Q at pause returns to Game Vibes.
-- Choose **Restart mission** under pause for a fresh attempt. Each mission's unfinished layout, completed launches and the workshop are saved locally in the browser. Use the same launcher each time. The earlier quiz save is separate.
+- Choose **Restart mission** under pause for a fresh attempt. Each mission's unfinished layout, completed missions and the workshop are saved locally in the browser. Use the same launcher each time. The earlier quiz save is separate.
 
 ## Parent guide
 
@@ -34,13 +38,13 @@ First demonstrate, then let the child experiment, then change the materials and 
 | Discovery Dome | Solids, data, days and counting to 100 in twenties | Sort objects by shape, then sort the same objects by color. |
 | Decimal Dock | Tenths, half, addition, subtraction and one whole | Line up ten dominoes. Turn five over. What part of the line changed? |
 
-This is an original early-math sequence with introductory reasoning challenges. It does not cover an entire school or Olympiad syllabus. The worlds share a space-station layout. Marble motion follows modeled paths, with rule-based dominoes, gravity effects and cargo interactions. This is not a rigid-body physics simulator.
+This is an original early-math sequence with introductory reasoning challenges. It does not cover an entire school or Olympiad syllabus. The worlds reuse some scenery and toys. Marble motion follows modeled paths, with rule-based dominoes, gravity effects and cargo interactions. This is not a rigid-body physics simulator.
 
 ## Run and maintain
 
 Open index.html in a WebGL 2 browser or serve this folder locally. No account or network is required. The narration is synthetic English generated offline with Kokoro using the af_heart voice. The scripts and mission rules are in course.js. Audio lives in voice/. Three.js and Fredoka licenses are included.
 
-Run `node test.mjs` to check the 62 demonstrations, representative rules and voice files. To refresh the installed copy, copy index.html, style.css, course.js, icon.svg, three.min.js, the woff2 font and the voice directory into ~/Games/vibes/orbit-rails/.
+Run `node test.mjs` to check all 62 demonstrations, the eight route examples, alternate solutions, constraints and voice files. To refresh the installed copy, copy index.html, style.css, course.js, icon.svg, three.min.js, the woff2 font and the voice directory into ~/Games/vibes/orbit-rails/.
 
 ## Phones and iPads
 

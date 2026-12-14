@@ -16,9 +16,9 @@
 <div class="token"><svg viewBox="0 0 26 28"><path fill="#ff9625" d="M13 1L24 8V21L13 27L2 21V8Z"/><path fill="#ffe641" d="M13 1L24 8L13 14L2 8Z"/><path fill="#fffca0" d="M2 8L13 14V27L2 21Z"/></svg><span id="score">0</span></div>
 <button id="audio" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><use href="#sound"/></svg></button>
 <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" stroke="white" stroke-width="5" stroke-linecap="round"><path d="M8 6V18M16 6V18"/></svg></button></header>
-<div id="counter"></div>
-<div id="targets"></div>
-<div id="side"><button id="buildMode" title="Free build"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"><path d="M12 2L22 7V17L12 22L2 17V7ZM2 7L12 12L22 7M12 12V22M7 5L17 10"/></svg><span>Build</span></button>
+<button id="trails" hidden>Trails</button><div id="counter"></div>
+<div id="moving" hidden></div><div id="targets"></div>
+<div id="side"><button id="buildMode" title="Build trails"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"><path d="M12 2L22 7V17L12 22L2 17V7ZM2 7L12 12L22 7M12 12V22M7 5L17 10"/></svg><span>Build</span></button>
 <button id="music" aria-label="Background music"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5L21 2V17A4 3 0 1 1 18 14V7L11 9V19A4 3 0 1 1 8 16Z"/></svg></button>
 <button id="view" title="Change view" aria-label="Change camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg></button></div>
 <div id="tools"></div>
@@ -439,7 +439,7 @@ function rocket(){
  for(let i=-1;i<=1;i++)ball(flames,i*.25,-.54,0,.27,i?gold:'#fff99e',true).scale.y=i?.55:1.1
 }
 function observatory(){
- const g=group(island,5.28,0,-2.9)
+ const g=group(station,5.28,0,-2.9)
  cyl(g,0,.19,0,1.38,.38,navy,1.5,16);cyl(g,0,.88,0,1.15,1.06,milk,1.26,16)
  cyl(g,0,1.29,0,1.23,.49,navy,1.23,24)
  for(let i=0;i<12;i++){
@@ -480,9 +480,9 @@ function railway(){
  }
 }
 function build(){
- island=group(scene);land=group(island);board=group(island);track=group(island)
+ island=group(scene);land=group(island);board=group(island);track=group(island);station=group(island)
  makeLand(0);railway();observatory()
- pad(island,5.88,0,2.03,1.38,gold);rocket()
+ pad(station,5.88,0,2.03,1.38,gold);rocket()
  marble=ball(island,0,0,0,.54,red);marble.castShadow=false;marble.material=new T.MeshStandardMaterial({color:'#ff222b',roughness:.14})
  ball(marble,-.32,.57,.74,.168,milk,true)
  ring(marble,0,0,0,.986,.043,milk).rotation.z=.57
@@ -499,7 +499,7 @@ function resized(){
 }
 function positionCamera(){
  const tilt=topView ? .99 : (camera.aspect<1.05 ? .69 : .54)
- const d=Math.max(innerHeight<490?16.8:14.6,Math.min(22.8,15.2+Math.max(0,camera.aspect-.7)*10)/camera.aspect)/zoom
+ const d=free?Math.max((height()*1.49+1.4)*(innerHeight<480?1.78:1.49),(width()*1.49+1.4)*(camera.aspect>1?1.33:1.02)/camera.aspect)/zoom:Math.max(innerHeight<490?16.8:14.6,Math.min(22.8,15.2+Math.max(0,camera.aspect-.7)*10)/camera.aspect)/zoom
  camera.left=-d*camera.aspect/2;camera.right=-camera.left;camera.top=d/2;camera.bottom=-d/2
  camera.position.set(Math.sin(yaw)*25*Math.cos(tilt),25*Math.sin(tilt)+.7,Math.cos(yaw)*25*Math.cos(tilt))
  camera.lookAt(0,.7,0);camera.updateProjectionMatrix();camera.updateMatrixWorld()
@@ -510,7 +510,8 @@ function positionCamera(){
 }
 
 let data=(!FIXED_SEED&&saved.get('expedition',null))||{level:0,done:[],layouts:{},path:[[0,2,0]]}
-let index=data.level,free=false,layout=[],mode,arg,tool,historyStack=[],focus=-1,demo=null,run=null,won=false
+data.trip??=0;data.trips??=[];data.builds??={7:data.path}
+let index=data.level,free=data.inYard??(data.level===0),layout=[],mode,arg,tool,historyStack=[],focus=-1,demo=null,run=null,won=false
 let model=[],buttons=[],words='',audioClip=new Audio(),lastW=0,age=0,ghost,ready=false,focusMarker
 const clone=a=>JSON.parse(JSON.stringify(a))
 // Append new worlds without renumbering previously saved missions.
@@ -518,7 +519,11 @@ const starts=[0,5,10,15,20,25,30,35,41,46,51,57]
 const world=()=>starts.filter(start=>start<=index).length-1
 const worldSize=w=>(starts[w+1]??missions.length)-starts[w]
 function save(){
- if(free)data.path=clone(layout);else if(won)delete data.layouts[index];else data.layouts[index]=clone(layout)
+ data.inYard=free
+ if(free){
+  if(won&&!route().sandbox)delete data.builds[data.trip]
+  else data.builds[data.trip]=clone(layout)
+ }else if(won)delete data.layouts[index];else data.layouts[index]=clone(layout)
  if(!FIXED_SEED)saved.set('expedition',data)
 }
 // Quiet 6/8 instrumental. Schedule ahead on the audio clock, independently of animation.
@@ -585,7 +590,7 @@ function say(key,play=true){
 function target(x,y,z,w,h,title,action,badge=''){
  const b=document.createElement('button');b.ariaLabel=title;b.title=title
  if(badge){b.className='badge';b.textContent=badge}
- b.onclick=()=>{if(!run&&!demo&&state==='playing'&&!won)action()}
+ b.onclick=e=>{if(!run&&!demo&&state==='playing'&&!won&&(!free||e.detail===0))action()}
  $('targets').append(b);targets.push({pos:new V(x,y,z),b,w,h})
  return b
 }
@@ -594,7 +599,7 @@ function tools(options){
   const b=document.createElement('button');b.textContent=title
   if(color)b.style.background=color
   if(tool===v)b.className='active'
-  b.onclick=()=>{if(!demo&&!run){if(free&&v===3){historyStack.push(layout);layout=[[0,2,0]];save();redraw();say('free',false);return}tool=v;redraw();sound(530,.15,'sine')}}
+  b.onclick=()=>{if(!demo&&!run){if(free&&v===3){historyStack.push(layout);layout=launchTile();save();redraw();park();say(invitation(),false);return}tool=v;redraw();sound(530,.15,'sine')}}
   $('tools').append(b)
  }
 }
@@ -636,7 +641,33 @@ function deck(){
  block(board,0,.35,2,9.92,.16,1.44,milk,.08)
  block(board,0,.43,2,9.7,.08,1.16,'#5677a4',.03)
 }
+// A living number line. Each new domino opens one stepping stone.
+function steppingStones(){
+ const step=Math.min(1.46,9.3/layout.length)
+ const goalLine=goal(index)
+ const a=group(board)
+ for(let j=0;j<layout.length;j++){
+  const x=step*(j-(layout.length-1)/2),v=layout[j]
+  const stone=group(a,x,0,.16)
+  block(stone,0,.19,0,step-.05,.4,1.6,v?paints[v]:navy)
+  if(v){
+   block(stone,0,.43,0,step-.15,.08,1.34,paints[v])
+   const tile=domino(x,2.25,v,1.22,.04)
+   tiles.push({pivot:tile,x,j})
+   if(!goalLine[j])label(board,'−',x,1.72,2.25,.8,gold)
+  }else if(goalLine[j])glint(x,.17,2.25,.36)
+  label(stone,j+1,0,.55,.27,.61)
+  target(x,.77,2.25,step*.95,1.56,'Domino '+(j+1),()=>act(j))
+  target(x,.47,.16,step*.95,1.27,'Step '+(j+1),()=>act(j))
+  signals.push(stone)
+ }
+ const start=initial(index).filter(Boolean).length,n=layout.filter(Boolean).length
+ actors.push(buddy(-step*(layout.length+1)/2,.1,.15,mint))
+ star(board,step*(sum(goalLine)-1-(layout.length-1)/2),1.54,-.56,.47)
+ $('counter').textContent=start+(n<start||index===7&&start===n?' − ':' + ')+Math.abs(start-n)+' = '+n
+}
 function chain(){
+ if(index>=5){steppingStones();return}
  deck()
  const n=layout.length,dx=Math.min(1.5,8.55/n),g=goal(index)
  if(mode==='paint')tools([[1,'Blue',blue],[2,'Orange','#e85f16'],[3,'Green','#138e58']])
@@ -671,32 +702,17 @@ function bridge(){
  })
  $('counter').textContent=layout.filter(Boolean).length+' / '+n+' units'
 }
-function pods(){
- deck()
- const vals=arg[2]||layout.map(()=>1),n=layout.length,d=8.45/n
- const total=sum(layout.map((v,i)=>v*vals[i]))
- layout.forEach((v,i)=>{
-  const x=(i-(n-1)/2)*d
-  pad(board,x,.47,2,.98,paints[1+i%3])
-  for(let j=0;j<v;j++){
-   const a=tau*j/6
-   ball(board,x+.53*Math.sin(a),1.13,2+.53*Math.cos(a),.255,paints[i%3+1])
-  }
-  if(!v)glint(x,.87,2,.38)
-  label(board,mode==='value'?v+'×'+vals[i]:v,x,1.92,2,.71)
-  target(x,1.05,2,1.82,1.42,'Add to pod '+(i+1),()=>act(i,1))
-  target(x,.42,3.49,.75,.67,'Remove from pod '+(i+1),()=>act(i,-1),'−')
- })
- $('counter').textContent=mode==='share'?sum(arg[1])-total+' left':mode==='value'?total+(index===38?' ¢':''):layout.join(' + ')+' = '+total
-}
 function trace(){
- const pos=i=>new V(arg[i][0]*1.55,.56,2+arg[i][1])
+ const pos=i=>new V(arg[i][0]*1.95,.56,.2+arg[i][1]*1.68)
  const end=layout.length%arg.length
  for(let k=1;k<layout.length;k++)tube(board,[pos(layout[k-1]),pos(layout[k])],.105,gold,true)
  arg.forEach((v,j)=>{
-  const p=pos(j);pad(board,p.x,.05,p.z,.52,layout.includes(j)?mint:blue)
+  const p=pos(j)
+  if(!layout.includes(j))star(board,p.x,.95,p.z,.36)
+  if(layout.includes(j)&&j!==0)label(board,layout.indexOf(j),p.x,.85,p.z,.58)
+  pad(board,p.x,.05,p.z,.52,layout.includes(j)?mint:blue)
   if(layout.includes(j))ball(board,p.x,.52,p.z,.22,mint)
-  if(j===end&&!complete(index,layout))glint(p.x,.6,p.z,.39)
+  if(j===0&&layout.length===arg.length)glint(p.x,.6,p.z,.39)
   target(p.x,.52,p.z,1,1,'Beacon '+(j+1),()=>act(j))
  })
  $('counter').textContent=layout.length-1+' sides'
@@ -720,45 +736,382 @@ function clockToy(){
  ball(clock,0,0,.42,.145,red)
  $('counter').textContent=layout[0]+':'+String(layout[1]).padStart(2,'0')
 }
-const spot=([x,z])=>new V((x-4)*1.18,.48,(z-2)*1.22)
+// The rail yard is its own board. Checkpoints and obstacles are board coordinates.
+const route=()=>routes[data.trip]
+const width=()=>route().width||7,height=()=>route().height||5
+const spot=([x,z])=>new V((x-(width()-1)/2)*1.49,.5,(z-(height()-1)/2)*1.49)
+const launchTile=()=>[[...route().start,0]]
+let pickups=[],flag,station,rover,actors=[],signals=[],showpiece,beam,starsHit=0
+function star(parent,x,y,z,r){
+ const g=cached('star',()=>{
+  const s=new T.Shape()
+  for(let i=0;i<10;i++){
+   const a=i*pi/5,l=i%2?.52:1
+   s[i?'lineTo':'moveTo'](Math.sin(a)*l,Math.cos(a)*l)
+  }
+  s.closePath()
+  return new T.ExtrudeGeometry(s,{depth:.19,bevelThickness:.08,bevelSize:.07,bevelSegments:3}).center()
+ })
+ const m=shape(parent,g,'#ffbd13',x,y,z);m.scale.setScalar(r);m.rotation.x=-.73
+ return m
+}
+function finishPost(p,x,z){
+ const g=group(p,x,.36,z)
+ cyl(g,0,.63,0,.065,1.32,milk)
+ ball(g,0,1.35,0,.096,gold)
+ for(let j=0;j<3;j++)for(let i=0;i<4;i++)block(g,.11+.21*i,1.19-.195*j,0,.215,.2,.066,(j+i)%2?navy:milk,0)
+ return g
+}
+function routeMeter(path){
+ const r=route(),s=survey(r,path),n=s.length
+ const steps=r.exact||r.limit||0
+ $('counter').textContent=(r.stars.length?s.stars.length+'/'+r.stars.length+(r.stars.length===1?' star   ·   ':' stars   ·   '):'')+n+(steps?' / '+steps:'')+' steps'+(r.sandbox&&data.bestRoute?'   ·   Best '+data.bestRoute:'')
+}
 function playground(){
- tools([[0,'Rail'],[1,'Domino'],[2,'Boost'],[3,'Clear']])
- const pts=layout.map(spot)
- for(let j=0;j<5;j++)for(let i=0;i<9;i++){
-  const p=spot([i,j]),near=adjacent(i,j),used=layout.some(q=>i===q[0]&&j===q[1])
-  block(board,p.x,.15,p.z,1.13,.28,1.17,used?navy:near?'#60decf':'#8eaed7',.1)
-  if(near&&!used)glint(p.x,.33,p.z,.26)
-  target(p.x,.43,p.z,1.13,1.16,'Tile '+(i+1)+', '+(j+1),()=>act([i,j]))
+ const r=route(),pts=layout.map(spot),w=width(),h=height()
+ pickups=[]
+ const tray=[[3,'Clear']]
+ if(r.dominoes||r.sandbox)tray.unshift([0,'Rail'],[1,'Domino'])
+ if(r.sandbox)tray.splice(2,0,[2,'Boost'])
+ tools(tray)
+ // Floating, layered deck with a contrasting rim.
+ for(const [size,y,c] of [[.68,-.38,navy],[.55,-.23,aqua],[.48,-.12,'#314781']])
+  block(board,0,y,0,w*1.49+size,.22,h*1.49+size,c,.1)
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  const cell=[i,j],{x,z}=spot(cell),k=layout.findIndex(q=>sameCell(q,cell))
+  const start=sameCell(cell,r.start),end=sameCell(cell,r.end),rock=r.walls?.some(q=>sameCell(q,cell))
+  const near=!rock&&k<0&&routeStep(r,layout,cell,tool)!==layout
+  const s=r.stars.findIndex(q=>sameCell(q,cell))
+  const color=start?'#16c881':end?'#ff8433':rock?'#463e6a':k>=0?'#184575':near?'#22c8af':(i+j)%2?'#647dc1':'#5971b0'
+  block(board,x,.14,z,1.415,.31,1.415,color,.13)
+  if(rock){
+   for(let a=0;a<3;a++){
+    const m=shape(board,geos.get('rock'),['#564981','#9185bc','#655696'][a],x+(a-1)*.34,.49,z+(a%2-.5)*.44)
+    m.scale.set(.45,a===1?.67:.41,.42);m.rotation.y=a
+   }
+  }else if(start||end){
+   ring(board,x,.34,z,.57,.064,start?'#73ffcd':'#fff298',true)
+   if(end)flag=finishPost(board,x-.47,z-.28)
+   label(board,start?'START':'FINISH',x,.38,z+.94,.63,start?'#94ffcd':'#ffec8d')
+  }else if(s>=0){
+   const g=group(board,x,.84,z);star(g,0,0,0,.5)
+   ring(g,0,-.49,0,.57,.048,near?milk:gold,true)
+   if(r.order)label(g,s+1,0,.08,.12,.58)
+   pickups.push({g,k})
+  }else if(near)glint(x,.36,z,.39)
+  else if(k<0)cyl(board,x,.298,z,.056,.016,'#c1dcff')
+  if(k>0&&!end&&s<0&&layout[k][2]!==1)label(board,k,x,.62,z,.49)
+  const b=target(x,.41,z,1.43,1.42,start?'Start':end?'Finish':rock?'Rock '+i+'-'+j:'Tile '+(i+1)+', '+(j+1),()=>act(cell))
+  b.dataset.grid=i+','+j
  }
  if(pts.length>1){
   const path=new T.CatmullRomCurve3(pts)
   for(const side of [-1,1]){
-   const points=path.getPoints(pts.length*5).map((p,k,a)=>{
+   const points=path.getPoints(pts.length*6).map((p,k,a)=>{
     const v=path.getTangent(k/(a.length-1))
-    return p.addScaledVector(new V(v.z,0,-v.x),.3*side)
+    return p.addScaledVector(new V(v.z,0,-v.x),.32*side)
    })
-   tube(board,points,.098,blue);tube(board,points.map(p=>p.add(new V(0,.073,0))),.044,aqua,true)
+   tube(board,points,.105,blue);tube(board,points.map(p=>p.add(new V(0,.077,0))),.05,aqua,true)
   }
  }
  pts.forEach(({x,z},j)=>{
   if(layout[j][2]===1){
-   const pivot=domino(x,z,2,.92);pivot.rotation.y=Math.atan2(pts[j-1].z-z,x-pts[j-1].x)
+   const pivot=domino(x,z,2,1.08);pivot.rotation.order='YXZ';pivot.rotation.y=Math.atan2(pts[j-1].z-z,x-pts[j-1].x)
    tiles.push({pivot,j,x})
   }else if(layout[j][2]===2)ring(board,x,.48,z,.44,.08,gold,true)
  })
- label(board,'Start',-5.93,.67,0,.57);label(board,'Finish',5.94,.67,0,.57)
- $('counter').textContent=(pts.length-1)+' rails'
+ routeMeter(layout)
 }
-function adjacent(x,z){const [i,j]=layout.at(-1);return Math.abs(x-i)+Math.abs(z-j)===1}
+// Dragging uses the live projected cells even when an edit replaces the buttons.
+let stroke=null
+$('targets').addEventListener('pointerdown',e=>{
+ if(!free||run||demo||won||!e.target.dataset.grid)return
+ stroke={id:e.pointerId,cell:e.target.dataset.grid,x:e.clientX,y:e.clientY,moved:false}
+ $('targets').setPointerCapture(e.pointerId)
+})
+function drawRail(key){
+ const c=key.split(',').map(Number)
+ const [x,y]=layout.at(-1),dx=c[0]-x,dy=c[1]-y
+ // Interpolate sparse touch events on a straight swipe, never through walls.
+ if(dx&&dy)return
+ for(let n=1;n<=Math.max(Math.abs(dx),Math.abs(dy));n++){
+  const q=[x+n*Math.sign(dx),y+n*Math.sign(dy)]
+  if(layout.some(p=>sameCell(p,q))||routeStep(route(),layout,q,tool)===layout)break
+  act(q)
+ }
+}
+$('targets').addEventListener('pointermove',e=>{
+ if(stroke?.id!==e.pointerId||!free||run||demo||won)return
+ if(!stroke.moved&&Math.hypot(e.clientX-stroke.x,e.clientY-stroke.y)>7){
+  stroke.moved=true;drawRail(stroke.cell)
+ }
+ if(stroke.moved){
+  const k=document.elementFromPoint(e.clientX,e.clientY)?.dataset.grid
+  if(k)drawRail(k)
+ }
+})
+$('targets').addEventListener('pointerup',e=>{
+ if(stroke?.id!==e.pointerId)return
+ const tap=!stroke.moved,key=stroke.cell;stroke=null
+ if(tap)act(key.split(',').map(Number))
+})
+$('targets').onpointercancel=()=>stroke=null
+function chooseRoute(j){
+ data.trip=j;free=true;show('playing');reset(true)
+}
+function yardMap(){
+ if(run)return
+ show('paused');$('panelTitle').textContent='Build trails';$('pauseMenu').hidden=true
+ routes.forEach((r,i)=>{
+  const b=document.createElement('button')
+  b.className='trail'+(i===data.trip?' now':'')
+  b.textContent=(data.trips.includes(i)?'✓ ':i+1+'. ')+r.title
+  b.onclick=()=>chooseRoute(i);$('list').append(b)
+ })
+}
+function buddy(x,y,z,c){
+ const p=group(board,x,y,z)
+ ball(p,0,.76,0,.65,c).scale.y=.57
+ block(p,0,.8,.42,1.05,.69,.46,navy,.19)
+ for(const side of [-1,1]){
+  ball(p,.23*side,.85,.65,.089,aqua,true)
+  ball(p,.33*side,.17,.02,.21,navy)
+  ball(p,.66*side,.55,.05,.15,milk)
+ }
+ cyl(p,0,1.44,0,.044,.3,milk);ball(p,0,1.62,0,.1,gold)
+ return p
+}
+function rig(){
+ rover=buddy(-5.22,.48,2,'#ff823a')
+ for(let j=0;j<2;j++)for(let k=0;k<2;k++){
+  const wheel=cyl(rover,(j-.5)*.86,.19,(k-.5)*.81,.265,.23,navy)
+  wheel.rotation.x=pi/2
+  const hub=cyl(rover,(j-.5)*.86,.19,(k-.5)*1.06,.131,.04,gold)
+  hub.rotation.x=pi/2
+ }
+ for(const s of [-1,1]){
+  block(board,s*5.64,.15,2,2.26,.68,2.93,steel,.25)
+  block(board,s*5.64,.51,2,2.26,.12,2.86,milk)
+  crystal(board,s*5.46,.14,1.7,aqua)
+  crystal(board,s*5.98,-.52,1.1,gold)
+ }
+ finishPost(board,5.27,1.04)
+ const pieces=layout.filter(v=>v>0)
+ $('counter').textContent=(pieces.length?pieces.join(' + ')+' = '+sum(pieces):'0')+' / '+layout.length
+}
+function habitat(){
+ const count=layout.length,d=Math.min(3.6,10.5/count)
+ const left=mode==='share'?sum(arg[1])-sum(layout):0
+ if(mode==='share'){
+  block(board,0,.26,-2.95,8.4,.53,1.67,navy,.22)
+  for(let j=0;j<sum(arg[1]);j++){
+   const x=(j-(sum(arg[1])-1)/2)*.64
+   ring(board,x,.55,-2.95,.265,.034,steel)
+   if(j<left)ball(board,x,.8,-2.95,.27,gold)
+  }
+ }
+ layout.forEach((n,i)=>{
+  const x=(i-(count-1)/2)*d,c=paints[i%3+1]
+  const p=buddy(x,.15,-.88,c)
+  actors.push(p)
+  pad(board,x,.02,1.66,1.25,c)
+  if(mode==='value'){
+   // Show the actual bundle. Each horizontal bar is ten ones.
+   const unit=arg[2][i]
+   for(let k=0;k<n;k++){
+    if(unit>=10)for(let q=0;q<unit/10;q++){
+     const row=k*unit/10+q
+     block(board,x,.5+row*.175,1.72,2.04,.15,.52,k%2?gold:blue,.03)
+     for(let b=0;b<10;b++)ball(board,x+.19*(b-4.5),.5+row*.175,1.99,.059,milk,true)
+    }
+    else if(index===38)cyl(board,x,.5+k*.18,1.66,.59,.16,unit===5?steel:'#e3873c')
+    else block(board,x+(k%3-1)*.54,.62,1.34+.64*Math.floor(k/3),.47,.5,.47,gold)
+   }
+   label(board,unit===5?'5¢':index===38?'1¢':unit===1?'Ones':unit===10?'Tens':'20s',x,2.4,-.88,.68)
+  }else{
+   for(let j=0;j<n;j++){
+    const row=Math.floor(j/3),size=Math.min(n-row*3,3)
+    ball(board,x+(j%3-(size-1)/2)*.62,.73,1.66+(n>3?(row-.5)*.76:0),.3,mode==='share'?gold:c)
+   }
+   label(board,n,x,2.24,-.84,.83)
+  }
+  if(!n)glint(x,.43,1.66,.46)
+  const plate=target(x,.68,1.66,2.43,1.83,'Add to pod '+(i+1),()=>act(i,1))
+  if(mode==='share')plate.dataset.plate=i
+  target(x,.38,3.61,1.12,.85,'Remove from pod '+(i+1),()=>act(i,-1),'−')
+ })
+ const values=layout.map((v,i)=>v*(arg[2]?.[i]||1))
+ $('counter').textContent=mode==='share'&&!ready?left+' left':values.join(' + ')+' = '+sum(values)+(index===38?'¢':'')
+}
+// Move an existing marble directly between crews without changing the total.
+let transfer=null
+document.addEventListener('pointerdown',e=>{
+ if(mode!=='share'||state!=='playing'||run||demo||won)return
+ const i=Number(e.target.dataset.plate)
+ if(!layout[i])return
+ transfer={i,x:e.clientX,y:e.clientY,id:e.pointerId}
+})
+document.addEventListener('pointermove',e=>{
+ if(transfer?.id!==e.pointerId)return
+ const t=transfer
+ if(Math.hypot(t.x-e.clientX,t.y-e.clientY)>8){
+  $('targets').setPointerCapture(e.pointerId)
+  t.dragging=true
+  $('moving').hidden=false
+  $('moving').style.left=e.clientX+'px';$('moving').style.top=e.clientY+'px'
+ }
+})
+document.addEventListener('pointerup',e=>{
+ if(transfer?.id!==e.pointerId)return
+ const {i,dragging}=transfer
+ transfer=null;$('moving').hidden=true
+ if(!dragging||run||demo||won||mode!=='share')return
+ const j=Number(document.elementFromPoint(e.clientX,e.clientY)?.dataset.plate)
+ if(!Number.isInteger(j)||i===j||layout[j]>=6)return
+ historyStack.push(layout)
+ layout=change(index,change(index,layout,i,-1),j,1)
+ sound(700,.28,'sine');redraw();save()
+ say(ready?'ready':invitation(),false)
+})
+document.addEventListener('pointercancel',()=>{transfer=null;$('moving').hidden=true})
+function instruments(){
+ const g=goal(index),repeat=[2,3,3,0,0][index-10]
+ const gap=Math.min(1.43,10/g.length)
+ layout.forEach((v,j)=>{
+  const x=(j-(g.length-1)/2)*gap
+  const key=group(board,x,.36,1)
+  signals.push(key)
+  block(key,0,0,0,gap-.09,.48,2.1,navy,.19)
+  if(v){
+   block(key,0,.34,0,gap-.18,.39,1.94,paints[v],.14)
+   for(let k=0;k<v;k++)ball(key,(k-(v-1)/2)*.21,.56,0,.079,milk,true)
+  }else glint(x,.66,1,.34)
+  target(x,.67,1,gap*.98,1.63,'Chime '+(j+1),()=>act(j))
+  if(repeat&&j%repeat===0)
+   block(board,x+gap*(repeat-1)/2,.22,2.42,repeat*gap-.18,.08,.11,gold,.03)
+  if(!repeat&&j<g.length/2){
+   const z=-.22-.43*(g.length/2-j)
+   tube(board,[new V(x,.4,.1),new V(x,.5,z),new V(-x,.5,z),new V(-x,.4,.1)],.055,paints[v]||milk)
+  }
+ })
+ if(!repeat)block(board,0,.75,1,.057,.84,2.44,gold)
+ tools([[1,'Blue',blue],[2,'Orange','#d65f19'],[3,'Green','#138e58']])
+ $('counter').textContent=repeat?'Groups of '+repeat:'Mirror pairs'
+}
+function solar(){
+ const angle=mode==='clock'?tau*(layout[0]+layout[1]/60)/12:tau*layout[0]/7
+ const orbit=group(board,-3.8,1.43,-1.41)
+ ball(orbit,0,0,0,.84,mode==='week'?blue:gold)
+ ring(orbit,0,0,0,1.49,.038,milk).rotation.x=.47
+ ball(orbit,1.49*Math.sin(angle),1.33*Math.cos(angle),.67*Math.cos(angle),.24,milk)
+ const city=group(board,3.9,0,-1.92)
+ for(let i=0;i<5;i++){
+  const h=1.1+Math.sin(i*4)*.75+i*.3,x=(i-2)*.72
+  block(city,x,h/2,0,.67,h,.84,navy)
+  for(let j=.3;j<h;j+=.46)signals.push(block(city,x,j,.44,.4,.22,.1,aqua))
+ }
+}
+function greenhouse(){
+ for(let i=0;i<5;i++){
+  const flower=group(board,(i-2)*1.42,0,-1.85)
+  cyl(flower,0,.58,0,.081,1.2,mint)
+  for(let j=0;j<6;j++){
+   const a=j*tau/6
+   ball(flower,.31*Math.sin(a),1.18+.29*Math.cos(a),0,.218,i%2?red:milk)
+  }
+  ball(flower,0,1.18,.17,.25,gold)
+  flower.scale.setScalar(.08+.045*sum(layout));actors.push(flower)
+ }
+}
+function power(){
+ const lit=sum(layout)
+ for(let i=0;i<10;i++){
+  const x=(i-4.5)*.91
+  const lamp=group(board,x,.06,-1.66)
+  block(lamp,0,.66,0,.78,1.23,.85,navy,.12)
+  block(lamp,0,.8,.43,.48,.42,.09,i<lit?aqua:steel)
+  if(i<lit)ball(lamp,0,1.43,0,.21,gold,true)
+  signals.push(lamp)
+ }
+}
+function studio(){
+ if(mode==='bridge')rig()
+ if(mode==='week'||mode==='clock')solar()
+ if(mode==='water')greenhouse()
+ if(mode==='decimal')power()
+ if(mode==='balance'){
+  const diff=layout[0]*2-layout[1]
+  beam=group(board,0,1.23,-1.59)
+  block(beam,0,0,0,7,.21,.31,milk)
+  beam.rotation.z=T.MathUtils.clamp(diff*.105,-.3,.3)
+  actors.push(buddy(-3.02,1.29-3.02*Math.sin(beam.rotation.z),-1.59,mint))
+  star(board,3,1.88,-1.6,.54)
+ }
+ if(mode==='sort')actors.push(buddy(-3.3,0,-1.4,mint))
+}
+const actionNames={paint:'Play',bridge:'Drive',bins:'Group',share:'Share',value:'Pack',clock:'Ring',week:'Orbit',water:'Water',balance:'Cross',sort:'Sort',decimal:'Power',trace:'Trace'}
+function explore(dt){
+ const r=run,t=r.t+=dt
+ const elapsed=t/r.duration,u=Math.min(1,elapsed)
+ if(mode==='chain'){
+  const hero=actors[0],step=Math.min(1.46,9.3/layout.length)
+  const steps=sum(goal(index)),n=u*steps
+  const j=Math.min(steps-1,Math.floor(n))
+  hero.position.x=step*(n-(layout.length+1)/2)
+  hero.position.y=.53+.82*Math.sin((n-j)*pi)
+  if(j!==r.count){
+   r.count=j; sound(320+j*57,.34,'triangle')
+   signals[j].children[0].material=mat(gold)
+  }
+  for(const tile of tiles)tile.pivot.rotation.z=-1.52*T.MathUtils.clamp((n-tile.j)*2.6,0,1)
+ }else if(mode==='bridge'){
+  const x=-5.22+10.8*u
+  rover.position.x=Math.min(x,r.stopX??6)
+  rover.position.y=.56+.037*Math.sin(t*24)
+  if(x>r.stopX)r.duration=Math.min(r.duration,t)
+ }else if(mode==='paint'){
+  const j=Math.min(layout.length-1,Math.floor(t/.44))
+  if(!r.bad&&j!==r.note){
+   r.note=j
+   const bad=layout[j]!==goal(index)[j]
+   const f=bad?151:[0,392,494,587][layout[j]]
+   sound(f,.62,'sine',f,.22)
+   if(bad){r.bad=true;r.duration=t+.33;signals[j].children[0].material=mat(red)}
+  }
+  signals.forEach((m,k)=>m.position.y=.36+(k===j?.49:0))
+ }else if(mode==='trace'){
+  const value=u*(layout.length-1),k=Math.min(Math.floor(value),layout.length-2)
+  const pt=n=>new V(arg[layout[n]][0]*1.95,.91,.2+arg[layout[n]][1]*1.68)
+  marble.position.lerpVectors(pt(k),pt(k+1),value-k)
+  if(r.edge!==k){r.edge=k;sound(370+k*69,.26,'sine');$('counter').textContent=(k+1)+' sides'}
+ }else if(mode==='balance'){
+  actors[0].position.x=-3.02+u*6
+  actors[0].position.y=1.29+Math.abs(Math.sin(t*10))*.29
+ }else if(mode==='water'){
+  actors.forEach((p,i)=>p.scale.setScalar(.31+.76*Math.min(1,Math.max(0,u*2-i*.17))))
+ }else if(mode==='week'||mode==='clock'){
+  signals.forEach((m,i)=>m.material=mat(i<u*signals.length?gold:aqua,true))
+ }else if(mode==='decimal'){
+  signals.forEach((m,i)=>m.position.y=i<sum(layout)?.06+.64*Math.max(0,Math.sin(pi*(u*1.5-i*.054))):.06)
+ }else{
+  actors.forEach((p,i)=>p.position.y=.15+Math.max(0,Math.sin(t*6-i*.8))*.73)
+ }
+ if(t>r.duration){
+  if(!ready){if(t>r.duration+.62)landRun();return}
+  if(!r.chime){sound(660,.74,'sine');sound(990,.88,'triangle');r.chime=true}
+  if(t>r.duration+.45)landRun()
+ }
+}
 function redraw(){
  renderer.shadowMap.needsUpdate=true
- empty(board);targets=[];tiles=[];pulses=[];focus=-1
+ empty(board);targets=[];tiles=[];pulses=[];focus=-1;actors=[];signals=[];pickups=[];rover=null
  $('targets').replaceChildren();$('tools').replaceChildren()
- ;({paint:chain,chain,decimal,bridge,bins:pods,share:pods,value:pods,clock:clockToy,trace,free:playground,balance:compareToy,water:compareToy,sort:sorting,week:days})[mode]()
- ready=free?layout.at(-1)[0]===8&&layout.at(-1)[1]===2:complete(index,layout)
- $('go').innerHTML='<svg viewBox="0 0 24 24"><use href="#play"/></svg>'+(won?(index===missions.length-1?'Map':'Next'):ready?'Launch':'Run')
+ ready=free?!survey(route(),layout).issue:complete(index,layout)
+ ;({paint:instruments,chain,decimal,bridge,bins:habitat,share:habitat,value:habitat,clock:clockToy,trace,free:playground,balance:compareToy,water:compareToy,sort:sorting,week:days})[mode]()
+ studio()
+ $('go').innerHTML='<svg viewBox="0 0 24 24"><use href="#play"/></svg>'+(won?(free?(route().sandbox?'Again':'Next'):(index===missions.length-1?'Map':'Next')):free?'Test':actionNames[mode]||(index>=5?'Jump':ready?'Launch':'Run'))
  $('backstep').disabled=!historyStack.length||won||!!demo
- $('demo').hidden=won||free
+ $('demo').hidden=won
  $('go').disabled=!!demo
  $('tools').hidden=won
  $('targets').hidden=won
@@ -789,7 +1142,7 @@ function compareToy(){
    for(let k=0;k<6;k++)ring(board,x,h+.58*k,2,r+.03,.034,milk)
    for(const side of [-1,1])cyl(board,x+side*r,h+1.45,2,.05,2.9,steel)
   }
-  label(board,weight[j],x,h+(balance?1.93:3.3),2,.64)
+  label(board,weight[j],x,h+(balance?1.35:3.3),2.72,.64)
   if(index===50?j===0:j===1){
    target(x,h+1,2,1.87,2.1,'Add unit',()=>act(j,1))
    for(const q of [-1,1])target(x+q*.56,.35,3.87,.91,.78,q>0?'Add':'Remove',()=>act(j,q),q>0?'+':'−')
@@ -828,26 +1181,31 @@ function days(){
  $('counter').textContent=names[layout[0]]
 }
 
+function invitation(){return free?'route'+data.trip:index+'start'}
 function reset(speak=false){
  $('demo').disabled=false;won=false;demo=run=null;ship.position.y=.36;flames.visible=false
  for(const m of sparkles)m.visible=false
- historyStack=[];score=data.done.length
+ historyStack=[];score=data.done.length+data.trips.length
  const w=world(),num=index-starts[w]+1
  if(lastW!==w){makeLand(w);lastW=w}
- track.visible=!free
- $('world').textContent=free?'Orbit Rails':worlds[w][0]+'  ·  '+num+' / '+worldSize(w)
- $('mission').textContent=free?'Free build':missions[index][1]
- $('buildMode').querySelector('span').textContent=free?'Lessons':'Build'
  mode=free?'free':missions[index][0];arg=missions[index][2]
- layout=free?clone(data.path):clone(data.layouts[index]||initial(index))
+ track.visible=station.visible=ship.visible=mode==='chain'&&index<5
+ land.visible=!free&&mode!=='bridge'&&mode!=='trace'
+ marble.visible=free||track.visible||mode==='trace'
+ $('trails').hidden=!free
+ document.body.classList.toggle('yard',free)
+ $('world').textContent=free?'Build  ·  '+(data.trip+1)+' / 8':worlds[w][0]+'  ·  '+num+' / '+worldSize(w)
+ $('mission').textContent=free?route().title:missions[index][1]
+ $('buildMode').querySelector('span').textContent=free?'Lessons':'Build'
+ layout=free?clone(data.builds[data.trip]||launchTile()):clone(data.layouts[index]||initial(index))
  tool=free?0:mode==='bridge'?arg[1][0]:1
- topView=mode==='trace'||free;yaw=topView||free||mode==='clock'?0:-.13;zoom=1
- say(free?'free':index+'start',speak)
+ topView=['trace','paint','bridge','share','bins','value','free'].includes(mode);yaw=topView||free||mode==='clock'?0:-.13;zoom=1
+ say(invitation(),speak)
  $('demo').innerHTML='<svg viewBox="0 0 24 24"><use href="#play"/></svg>Show me'
  redraw();park();save()
 }
 function park(){
- marble.position.copy(free?spot(layout[0]):course.getPoint(0));marble.position.y+=.51
+ marble.position.copy(free?spot(layout[0]):mode==='trace'?new V(arg[0][0]*1.95,.46,.2+arg[0][1]*1.68):course.getPoint(0));marble.position.y+=.51
  marble.scale.setScalar(free?.405:.54)
  for(const t of tiles)t.pivot.rotation.z=0
 }
@@ -855,33 +1213,49 @@ function act(j,v=tool,modeling=false){
  if(!modeling&&(run||demo||won))return
  let next
  if(free){
-  const [x,z]=j,k=layout.findIndex(q=>q[0]===x&&q[1]===z)
-  if(k>=0)next=layout.slice(0,Math.max(1,k))
-  else if(adjacent(x,z))next=[...layout,[x,z,v]]
- }else next=change(index,layout,j,v)
+  next=routeStep(route(),layout,j,v)
+  if(next===layout){
+   const why=survey(route(),layout).issue
+   say(route().walls?.some(p=>sameCell(p,j))?'wall':why||'test')
+   return
+  }
+ }else{
+  if(index===3&&!modeling&&!layout[j]&&j!==layout.lastIndexOf(0)){
+   say('countBack');targets[layout.lastIndexOf(0)].b.classList.add('model');return
+  }
+  next=change(index,layout,j,v)
+ }
  if(!next||JSON.stringify(next)===JSON.stringify(layout)){
-  sound(200,.18,'sine',168);if(!free)say('retry')
+  sound(200,.18,'sine',168);say(({trace:'edge',share:'tryTransfer',bridge:'bridgeSize'})[mode]||'retryMove')
   return
  }
  if(!modeling)historyStack.push(layout)
  layout=next;redraw();sound(435+historyStack.length*20,.17,'triangle',690,.09)
  if(!modeling){
   save()
-  if(mode==='chain'||mode==='bins'||mode==='share')voice(mode==='chain'?(index===3&&layout[j]?j+1:layout.filter(Boolean).length):sum(layout))
+  if((mode==='chain'||mode==='bins'||mode==='share')&&(mode==='chain'||sum(layout)<=12))voice(mode==='chain'?(index===3&&layout[j]?j+1:layout.filter(Boolean).length):sum(layout))
+  if(free){
+   let {issue}=survey(route(),layout)
+   if(issue==='extend'&&layout.length>1&&!targets.some(t=>{const cell=t.b.dataset.grid.split(',').map(Number);return !layout.some(p=>sameCell(p,cell))&&routeStep(route(),layout,cell,0)!==layout}))issue='turn'
+   say(issue==='extend'?invitation():issue||(route().stars.length?'test':'ready'),issue!=='extend'&&(!issue||issue!==words))
+   return
+  }
+  if(mode==='paint'&&layout[j])sound([0,392,494,587][layout[j]],.39,'sine')
+  if(mode==='share'&&sum(layout)===sum(arg[1])&&!ready){say('tryTransfer');return}
   if(ready)$('talk').textContent=lines.ready
-  else $('talk').textContent=lines[free?'free':index+'start']
-  words=ready?'ready':free?'free':index+'start'
+  else $('talk').textContent=lines[invitation()]
+  words=ready?'ready':invitation()
  }
 }
 function undo(){
  if(run||won||demo||!historyStack.length)return
- layout=historyStack.pop();redraw();save();say(free?'free':index+'start',false)
+ layout=historyStack.pop();redraw();save();say(invitation(),false)
 }
 function showMe(){
- if(run||won||free)return
+ if(run||won)return
  if(demo){stopDemo();return}
- demo={before:layout,steps:lesson(index),wait:1.2,step:0}
- layout=initial(index);redraw();say(index+'teach');markMove()
+ demo={before:layout,tool,steps:free?routeSample(route()):lesson(index),wait:1.2,step:0}
+ layout=free?launchTile():initial(index);redraw();say(free?invitation():index+'teach');markMove()
  $('demo').textContent='Try it'
 }
 function markMove(){
@@ -891,28 +1265,34 @@ function markMove(){
  if(mode==='balance'||mode==='water')k=v>0?2:1
  if(mode==='clock')k=j*2
  if(mode==='week')k=0
+ if(mode==='chain'&&index>=5)k=j*2
+ if(free){k=j[1]*width()+j[0];tool=v;redraw()}
  if(mode==='paint'||mode==='bridge'){
   tool=v;redraw()
  }
  targets[k]?.b.classList.add('model')
 }
 function stopDemo(){
- layout=demo.before;demo=null;redraw();say('demo')
+ layout=demo.before;tool=demo.tool;demo=null;redraw();say('demo')
  $('demo').innerHTML='<svg viewBox="0 0 24 24"><use href="#play"/></svg>Show me'
- $('talk').textContent=lines[index+'start'];words=index+'start'
+ $('talk').textContent=lines[invitation()];words=invitation()
 }
 function launch(){
  if(won){
+  if(free){chooseRoute(Math.min(data.trip+1,routes.length-1));return}
   if(index===missions.length-1){openMap();return}
   index++;data.level=index;reset(true);return
  }
  if(demo||run)return
- if(free&&layout.length<2){say('free');return}
- if(!ready&&!['paint','bridge','chain','free'].includes(mode)){say(index+'teach');return}
- const points=free?layout.map(spot):mode==='trace'?layout.map(j=>new V(arg[j][0]*1.55,.56,2+arg[j][1])):null
+ if(free&&layout.length<2){say('testEmpty');return}
+ if(!ready&&mode==='chain'&&index>=5){say(index+'teach');return}
+ if(!ready&&!['paint','bridge','chain','free'].includes(mode)){say(mode==='share'&&sum(layout)===sum(arg[1])?'shareMore':index+'teach');return}
+ starsHit=0
+ if(free)routeMeter(layout.slice(0,1))
+ const points=free?layout.map(spot):null
  const curve=points?new T.CatmullRomCurve3(points):null
- const timing=points?points.slice(1).map((p,i)=>free&&layout[i][2]===2?.108:free?.28:.39):[]
- run={t:0,curve,timing,duration:curve?sum(timing):['chain','paint','bridge','decimal'].includes(mode)?4.05:2.42}
+ const timing=points?points.slice(1).map((p,i)=>free&&layout[i][2]===2?.108:free?(data.trip===0?.78:.36):.39):[]
+ run={t:0,curve,timing,duration:free?sum(timing):mode==='chain'?(index<5?4.05:.44*sum(goal(index))):mode==='paint'?.44*layout.length:mode==='bridge'?2.8:mode==='trace'?.49*arg.length:1.72}
  if(!ready&&!free){
   const g=goal(index),j=layout.findIndex((x,k)=>mode==='paint'?x!==g[k]:mode==='bridge'?!x:!!x!==!!g[k])
   const bad=j<0?layout.length-1:j
@@ -925,18 +1305,40 @@ function launch(){
 function landRun(){
  run=null;park()
  $('demo').disabled=false
- if(free||!ready){
-  ship.position.y=.36;flames.visible=false;sparkles.forEach(m=>m.visible=false)
-  if(!free)say(index+'teach')
-  else $('talk').textContent=ready?'Rocket delivered! Try a different route.':'Keep building to reach the finish!'
- }else{
-  won=true
-  if(!data.done.includes(index))data.done.push(index)
-  score=data.done.length;save();say(index+'win')
+ if(!ready){
+  redraw()
+  const why=free?survey(route(),layout).issue:mode==='bridge'?layout.includes(0)?'cross':'tooMany':mode==='paint'?'listen':mode==='chain'?'gap':'retry'
+  say(why)
+  if(mode==='bridge'||mode==='paint'||mode==='chain'){
+   const g=goal(index)
+   const k=layout.findIndex((v,i)=>mode==='bridge'?!v:mode==='paint'?v!==g[i]:!!v!==!!g[i])
+   if(k>=0)targets[k].b.classList.add('model')
+  }
+  return
  }
- redraw()
+ won=true
+ const done=free?data.trips:data.done,id=free?data.trip:index
+ if(!done.includes(id))done.push(id)
+ if(free&&route().sandbox)data.bestRoute=Math.min(data.bestRoute||Infinity,layout.length-1)
+ score=data.done.length+data.trips.length;save()
+ const detour=free&&id===0&&layout.length>5
+ say(detour?'arrive0long':free?'arrive'+id:id+'win')
+ if(free||track.visible)redraw()
+ else{
+  // Keep the result in view so a child can inspect what changed.
+  $('demo').hidden=true;$('go').disabled=false
+  $('go').textContent=index===missions.length-1?'Map':'Next'
+ }
+ if(free){
+  const steps=layout.length-1
+  if(!route().sandbox)$('counter').textContent=steps+' steps   ·   '+(steps+1)+' tiles'
+  if(detour)$('talk').textContent=steps+' steps! Try going straight across in just four.'
+  marble.position.copy(spot(route().end));marble.position.y+=.5
+  pickups.forEach(p=>p.g.visible=false)
+ }
 }
 function simulate(dt){
+ if(!free&&!track.visible)return explore(dt)
  const r=run,t=r.t+=dt
  let x=-10,fraction=-2
  if(t<=r.duration){
@@ -945,6 +1347,15 @@ function simulate(dt){
    while(k<r.timing.length-1&&u>r.timing[k])u-=r.timing[k++]
    fraction=k+u/r.timing[k]
    marble.position.copy(r.curve.getPoint(fraction/r.timing.length));marble.position.y+=.41
+   const steps=Math.floor(fraction+.14)
+   if(steps!==r.steps){
+    r.steps=steps;routeMeter(layout.slice(0,steps+1))
+    if(data.trip===0&&steps>0&&steps<=12)voice(steps)
+    for(const p of pickups)if(p.g.visible&&p.k===steps){
+     p.g.visible=false;sound(660+starsHit++*135,.46,'sine')
+    }
+    if(layout[steps]?.[2]===2)sound(470,.23,'sine',990)
+   }
   }else if(t<=2.42){
    marble.position.copy(course.getPointAt((t/2.42)**1.36));marble.position.y+=.47
   }else{
@@ -966,6 +1377,12 @@ function simulate(dt){
  }
  const f=t-r.duration
  if(!ready){if(f>.68)landRun();return}
+ if(free){
+  if(!r.fire){r.fire=true;sound(740,.47,'sine');sound(1110,.74,'triangle')}
+  flag.rotation.z=.25*Math.sin(f*12)
+  if(f>.8)landRun()
+  return
+ }
  if(!r.fire){
   renderer.shadowMap.needsUpdate=true; r.fire=true;flames.visible=true;noise(.99,.16,550);sound(490,1.25,'triangle',1300)
   for(const m of sparkles)m.visible=true
@@ -989,7 +1406,7 @@ function update(dt){
   }
   return
  }
- const dir=wasPressed('left')?-1:wasPressed('right')?1:wasPressed('down')?(free?9:1):wasPressed('up')?(free?-9:-1):0
+ const dir=wasPressed('left')?-1:wasPressed('right')?1:wasPressed('down')?(free?width():1):wasPressed('up')?(free?-width():-1):0
  if(dir){
   focus=focus<0?0:(focus+dir+targets.length)%targets.length
   targets.forEach((t,i)=>t.b.classList.toggle('focus',focus===i))
@@ -1000,6 +1417,7 @@ function update(dt){
 }
 function draw(){
  dish.rotation.y=age*.46
+ if(free)pickups.forEach(({g},i)=>{g.position.y=.86+.096*Math.sin(age*3+i);g.rotation.y=.29*Math.sin(age*2)})
  pulses.forEach(m=>m.scale.setScalar(1+.095*Math.sin(age*4)))
  clouds.forEach((m,i)=>m.rotation.y=age*.12+i)
  $('audio').style.opacity=_muted?.5:1
@@ -1010,6 +1428,8 @@ function openMap(){
  show('paused')
  $('panelTitle').textContent='World map'
  $('pauseMenu').hidden=true
+ const trails=document.createElement('button')
+ trails.className='trail';trails.textContent='Build trails   ·   '+data.trips.length+' / 8';trails.onclick=yardMap;$('list').append(trails)
  worlds.forEach(([name,col,desc],w)=>{
   const a=document.createElement('article');a.innerHTML='<span style="color:'+col+'"><i></i>'+(w+1)+' · '+name+'</span><small>'+desc+'</small>'
   if(w===world())a.className='current'
@@ -1023,6 +1443,7 @@ function openMap(){
   $('list').append(a)
  })
 }
+$('trails').onclick=yardMap
 $('backstep').onclick=undo
 $('go').onclick=launch
 $('demo').onclick=showMe
@@ -1032,7 +1453,7 @@ $('view').onclick=()=>{topView=!topView;yaw=topView?0:-.13;zoom=topView?1.04:1;p
 $('audio').onclick=()=>{_muted=!_muted;saved.set('muted',_muted);if(!_muted)voice(words)}
 $('buildMode').onclick=()=>{if(!run){free=!free;reset(true)}}
 $('pause').onclick=()=>show('paused')
-$('again').onclick=()=>{if(free)data.path=[[0,2,0]];else delete data.layouts[index];show('playing');reset(true)}
+$('again').onclick=()=>{if(free)delete data.builds[data.trip];else delete data.layouts[index];show('playing');reset(true)}
 $('continue').onclick=$('resume').onclick=()=>show('playing')
 let drag=null,pinch=null
 const fingers=new Map()

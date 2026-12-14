@@ -125,6 +125,7 @@ function goal(i){
 const sum=a=>a.reduce((x,y)=>x+y,0)
 function complete(i,a){
  const mode=missions[i][0],g=goal(i)
+ if(mode==='trace')return a.length===g.length&&a.at(-1)===0&&new Set(a).size===g.length-1
  if(mode==='decimal')return sum(a)===sum(g)
  if(mode==='bridge')return !a.includes(0)&&(![18,19,44].includes(i)||a.filter(x=>x>0).length===g.filter(x=>x>0).length)
  if(mode==='chain')return a.every((x,j)=>!!x===!!g[j])
@@ -151,7 +152,11 @@ function change(i,a,j,tool){
   }
   break
  case 'clock':b[j]=j?(a[j]+5)%60:a[j]%12+1;break
- case 'trace':if(j===a.length%arg.length&&a.length<=arg.length)b.push(j);break
+ case 'trace':{
+  const distance=Math.abs(a.at(-1)-j)
+  if((distance===1||distance===arg.length-1)&&(!a.includes(j)||(j===0&&a.length===arg.length)))b.push(j)
+  break
+ }
  default:
   if(tool===-1)b[j]=Math.max(0,b[j]-1)
   else if(a[j]<6&&(mode!=='share'||sum(a)<sum(arg[1])))b[j]++
@@ -181,3 +186,92 @@ function lesson(i){
  return moves
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{initial,goal,change,lesson,complete})
+
+// Grid coordinates count right and down from the top left corner.
+// Routes are demonstrations, not the only paths accepted by the verifier.
+const routes=[
+ {title:'First delivery',start:[0,1],end:[4,1],width:5,height:3,stars:[[2,1]],sample:'RRRR',
+  intro:'Start at the red marble. Tap the glowing squares to reach the checkered flag. Pick up the star!',
+  win:'Four steps! The star is halfway. Two steps before it, and two more after it.'},
+ {title:'Around the crater',start:[0,2],end:[6,2],walls:[[3,2],[3,3]],stars:[[3,1]],sample:'RRURRRRD',
+  intro:'Go around the rocks. Collect the star and reach the flag.',
+  win:'The detour adds steps. Going up one row means coming back down again.'},
+ {title:'Two star rescue',start:[0,4],end:[6,0],stars:[[1,2],[5,1]],walls:[[2,3],[3,3],[4,2],[5,3]],sample:'RUURRURRRU',
+  intro:'Rescue both stars on the way to the flag. Look for a route through the rocks.',
+  win:'Two stars rescued! You can reach the same place by taking different paths.'},
+ {title:'Countdown gates',start:[0,3],end:[6,1],order:true,stars:[[1,1],[3,3],[5,1]],sample:'RUURRDDRRUUR',
+  intro:'Take the stars in order. One, two, three, then the flag.',
+  win:'One came first, two came next, and three came last. That order opened the gate.'},
+ {title:'The short way',start:[0,3],end:[6,1],stars:[[3,2]],limit:8,walls:[[2,3],[4,1]],sample:'RURRRRRU',
+  intro:'You have eight rails. Pick up the star and reach the flag before the rails run out.',
+  win:'Six steps across and two steps up make eight. Every step took you closer.'},
+ {title:'Long way home',start:[0,2],end:[6,2],exact:10,stars:[[3,2]],walls:[[4,1]],sample:'UURRRDDRRR',
+  intro:'Use exactly ten rails. Take the star to the flag. Try adding a bend to make the trip longer.',
+  win:'You stretched a six step trip into ten! Every step away needs a step back.'},
+ {title:'Domino relay',start:[0,2],end:[6,2],stars:[[3,2]],dominoes:3,sample:'RRRRRR',
+  intro:'Put a domino on every second step. Count one, two. One, two. Reach the flag.',
+  win:'The dominoes fell on steps two, four, and six. Three pairs make six.'},
+ {title:'Your own railway',start:[0,2],end:[8,2],width:9,stars:[],sandbox:true,sample:'RRRRRRRR',
+  intro:'Design a ride to the flag. Add dominoes or speed rings. Try beating your own shortest route.',
+  win:'You made it! Change the bends and see how the number of steps changes.'}
+]
+const sameCell=(a,b)=>a[0]===b[0]&&a[1]===b[1]
+function routeSample(r){
+ let [x,y]=r.start
+ return [...r.sample].map((v,i)=>{
+  x+=(v==='R')-(v==='L');y+=(v==='D')-(v==='U')
+  return [[x,y],r.dominoes&&i%2?1:0]
+ })
+}
+function routeStep(r,path,[x,y],tool){
+ const prior=path.findIndex(p=>sameCell(p,[x,y]))
+ if(prior>=0)return prior===path.length-1?path:path.slice(0,prior+1)
+ const last=path.at(-1)
+ if(sameCell(last,r.end)||x<0||y<0||x>=(r.width||7)||y>=(r.height||5)||
+    Math.abs(x-last[0])+Math.abs(y-last[1])!==1||r.walls?.some(p=>sameCell(p,[x,y])))return path
+ return [...path,[x,y,tool]]
+}
+function survey(r,path){
+ const length=path.length-1,stars=path.map(p=>r.stars.findIndex(q=>sameCell(p,q))).filter(n=>n>=0)
+ const atEnd=sameCell(path.at(-1),r.end)
+ let issue=''
+ if(r.order&&stars.some((v,i)=>v!==i))issue='sequence'
+ else if(r.dominoes&&path.some((p,i)=>i&&p[2]!==Number(i%2===0)))issue='pairs'
+ else if(length>(r.limit||r.exact||Infinity)||r.dominoes&&length>6)issue='long'
+ else if(!atEnd)issue='extend'
+ else if(stars.length<r.stars.length)issue='missing'
+ else if(r.exact&&length<r.exact)issue='short'
+ return {length,stars,atEnd,issue}
+}
+const guidance={
+ arrive0long:'You took a detour! Try going straight across in just four steps.',
+ countBack:'Start at eight, by the rocket. Add the next domino to the left.',
+ turn:'That path ends here. Tap an earlier step to try a different turn.',
+ testEmpty:'Tap a glowing plus sign next to the red marble to begin.',
+ bridgeSize:'Try a longer rail. Look at how many spaces are still empty.',
+ tooMany:'The bridge fits, but it has too many pieces. Replace two short ones with a longer one.',
+ bundle:'Every blue strip is a bundle. Count the dots in one strip before you add another.',
+ missingLink:'Start at the first gap and count how many more you need.',
+ tryTransfer:'Drag a marble from a full plate to another crew. The total stays the same.',
+ shortCut:'Tap an earlier step to remove the track after it. Then try a shorter path.',
+ playTune:'Listen to the colors. Blue, orange, and green each have their own sound.',
+
+ extend:'Keep going from the end of your track. Follow the glowing plus signs.',
+ missing:'We missed a star! Tap an earlier rail to cut back, then turn toward the star.',
+ sequence:'Find star one first. Then two, then three. Tap an earlier rail to change your route.',
+ pairs:'Start with a plain rail. Then a domino. Keep taking turns.',
+ long:'That path is too long. Try undoing a bend to save rails.',
+ short:'We need more steps. Go out of your way and come back.',
+ wall:'A rock blocks that way. Turn a corner to go around it.',
+ test:'Time to test the track. Watch the marble pick up the stars.',
+ replay:'Try a different route or move on to the next adventure.',
+ shareMore:'No marbles left? Tap minus to take one back, then give it to a different crew.',
+ gap:'The chain stopped at a gap. Put a domino there so the next one can fall.',
+ cross:'The rover needs a solid bridge. Cover each empty space with a rail.',
+ listen:'Listen for the note that breaks the pattern. Change its color and play again.',
+ edge:'Connect the nearest corners along the edge. You can go either way.',
+ retryMove:'Try a smaller change. Watch what happens to the numbers.',
+}
+routes.forEach((r,i)=>{lines['route'+i]=r.intro;lines['arrive'+i]=r.win})
+Object.assign(lines,guidance)
+if(typeof module!=='undefined')Object.assign(module.exports,{routes,routeSample,routeStep,survey})

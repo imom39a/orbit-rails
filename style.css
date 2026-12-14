@@ -129,3 +129,10 @@ header,footer{z-index:2}
  #tools button{padding:0 .45em}
 }
 #music[aria-pressed=false]{opacity:.62}#music[aria-pressed=false]::after{content:"";position:absolute;width:1.9em;height:.17em;background:white;rotate:45deg;box-shadow:0 2px #131b45}#music{position:relative}
+#trails{position:fixed;left:2.7vw;top:16%;font-size:.95em;background:#4537ad}
+#list .trail{padding:.8em;min-height:3em;font-size:1em}
+#list>.trail:first-child:nth-last-child(13){grid-column:1/-1}
+.yard #counter{white-space:pre;font-size:.95em}
+@media(max-aspect-ratio:1/1){#trails{top:20%}.yard #counter{top:12vh}}
+@media(max-height:510px){#trails{top:24%}.yard #counter{font-size:.9em}}
+#moving{position:fixed;pointer-events:none;z-index:10;border-radius:100%;background:radial-gradient(circle at 35% 20%,#fffcd8,#ffcc2a 31%,#e1750a);width:2.7em;height:2.7em;translate:-50% -60%;box-shadow:0 .4em 1em #1416487a}
