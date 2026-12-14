@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#10133a"><link rel="apple-touch-icon" href="touch.png"><title>Orbit Rails</title><meta name="description" content="Build marble runs, launch rockets and explore eleven worlds with Pip.">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#10133a"><link rel="apple-touch-icon" href="touch.png"><title>Orbit Rails</title><meta name="description" content="Build marble runs, launch rockets and explore twelve worlds with Pip.">
 <script src="three.min.js"></script><script src="course.js"></script>
 <link rel="stylesheet" href="style.css"></head><body>
 <svg style="position:absolute;width:0;height:0"><defs>
@@ -19,6 +19,7 @@
 <div id="counter"></div>
 <div id="targets"></div>
 <div id="side"><button id="buildMode" title="Free build"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"><path d="M12 2L22 7V17L12 22L2 17V7ZM2 7L12 12L22 7M12 12V22M7 5L17 10"/></svg><span>Build</span></button>
+<button id="music" aria-label="Background music"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5L21 2V17A4 3 0 1 1 18 14V7L11 9V19A4 3 0 1 1 8 16Z"/></svg></button>
 <button id="view" title="Change view" aria-label="Change camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg></button></div>
 <div id="tools"></div>
 <footer><button id="pip" aria-label="Listen to Pip" title="Listen to Pip"><span><svg viewBox="0 0 24 24"><use href="#sound"/></svg></span><svg viewBox="0 0 100 100">
@@ -367,7 +368,7 @@ function crystal(p,x,z,s,col){
 }
 function makeLand(w){
  empty(land)
- const grass=['#76cb4b','#ea874c','#996ee6','#5497bb','#326b86','#28aeaf','#dab260','#6793af','#73559f','#edac40','#48b19c'][w]
+ const grass=['#76cb4b','#ea874c','#996ee6','#5497bb','#326b86','#28aeaf','#dab260','#6793af','#73559f','#edac40','#48b19c','#4ab4dd'][w]
  for(const [y,r,h,r2,c] of [[-1.82,8.3,1.45,6.3,'#363768'],[-1.03,8.78,.35,8.21,'#7e77b0'],[-.68,8.95,.45,8.8,'#555585'],[-.38,9,.16,9,aqua],[-.18,8.88,.34,9,grass]]){
   cyl(land,0,y,0,r,h,c,r2,48,c===aqua).scale.z=.72
  }
@@ -504,7 +505,7 @@ function positionCamera(){
  camera.lookAt(0,.7,0);camera.updateProjectionMatrix();camera.updateMatrixWorld()
  for(const t of targets){
   const v=t.pos.clone().project(camera),u=innerHeight/d
-  Object.assign(t.b.style,{left:(v.x+1)*50+'%',top:(1-v.y)*50+'%',width:Math.max(free?24:mode==="bridge"||mode==="paint"||mode==="chain"?Math.min(32,8.5*u/layout.length):29,t.w*u)+'px',height:Math.max(free?23:32,t.h*u)+'px'})
+  Object.assign(t.b.style,{left:(v.x+1)*50+'%',top:(1-v.y)*50+'%',width:Math.max(free?24:mode==="bridge"||mode==="decimal"||mode==="paint"||mode==="chain"?Math.min(32,8.5*u/layout.length):29,t.w*u)+'px',height:Math.max(free?23:32,t.h*u)+'px'})
  }
 }
 
@@ -512,11 +513,64 @@ let data=(!FIXED_SEED&&saved.get('expedition',null))||{level:0,done:[],layouts:{
 let index=data.level,free=false,layout=[],mode,arg,tool,historyStack=[],focus=-1,demo=null,run=null,won=false
 let model=[],buttons=[],words='',audioClip=new Audio(),lastW=0,age=0,ghost,ready=false,focusMarker
 const clone=a=>JSON.parse(JSON.stringify(a))
-const world=()=>Math.min(10,Math.floor((index-(index>40?1:0))/5))
+// Append new worlds without renumbering previously saved missions.
+const starts=[0,5,10,15,20,25,30,35,41,46,51,57]
+const world=()=>starts.filter(start=>start<=index).length-1
+const worldSize=w=>(starts[w+1]??missions.length)-starts[w]
 function save(){
  if(free)data.path=clone(layout);else if(won)delete data.layouts[index];else data.layouts[index]=clone(layout)
  if(!FIXED_SEED)saved.set('expedition',data)
 }
+// Quiet 6/8 instrumental. Schedule ahead on the audio clock, independently of animation.
+const chords=[
+ [50,57,61,66],[47,54,57,62],[43,50,57,59],[45,52,59,62],
+ [50,57,61,66],[42,49,57,61],[43,50,54,59],[45,52,57,61]
+]
+const tune=[
+ [74,0,76,78,0,0],[73,0,0,69,0,0],[71,0,74,0,69,0],[0,0,0,0,0,0],
+ [78,0,81,76,0,0],[73,0,0,69,0,73],[71,0,0,74,0,0],[69,0,0,0,0,0]
+]
+let musicOn=saved.get('music',true),bus,beat=0,nextBeat=0,lastGain=-1
+function musicNote(key,t,length,volume,attack){
+ const osc=_audio.createOscillator(),env=_audio.createGain()
+ osc.frequency.value=440*2**((key-69)/12)
+ env.gain.setValueAtTime(0,t)
+ env.gain.linearRampToValueAtTime(volume,t+attack)
+ env.gain.exponentialRampToValueAtTime(.00001,t+length)
+ osc.connect(env).connect(bus)
+ osc.start(t);osc.stop(t+length+.01)
+}
+function scoreMusic(){
+ if(!_audio)return
+ if(!bus){bus=_audio.createGain();bus.gain.value=0;bus.connect(_audio.destination)}
+ const now=_audio.currentTime
+ const level=(!musicOn||_muted||document.hidden||state!=='playing')?0:audioClip.paused?.34:.085
+ if(lastGain!==level){
+  bus.gain.setTargetAtTime(level,now,level>lastGain?.22:.045)
+  lastGain=level
+ }
+ if(!level||_audio.state!=='running')return
+ if(nextBeat<now)nextBeat=now+.025
+ while(nextBeat<now+.4){
+  const bar=Math.floor(beat/6)%8,step=beat%6,chord=chords[bar],melody=tune[bar][step]
+  if(!step)chord.forEach((key,i)=>musicNote(key,nextBeat+.035*i,4.8,i?.033:.063,.58))
+  if(step===1||step===4)musicNote(chord[step===1?1:2]+12,nextBeat,1.7,.039,.036)
+  if(melody){
+   musicNote(melody,nextBeat,2.5,.079,.05)
+   musicNote(melody+12,nextBeat,1.1,.012,.019)
+  }
+  beat++;nextBeat+=.34
+ }
+}
+function musicButton(){
+ $('music').setAttribute('aria-pressed',String(musicOn))
+ $('music').title=musicOn?'Turn music off':'Turn music on'
+ scoreMusic()
+}
+$('music').onclick=()=>{_unlockSound();musicOn=!musicOn;saved.set('music',musicOn);musicButton()}
+musicButton()
+setInterval(scoreMusic,125)
+document.addEventListener('visibilitychange',scoreMusic)
 function voice(key){
  audioClip.pause()
  if(!_muted){
@@ -559,6 +613,23 @@ function domino(x,z,v,height=1.45,level=.48){
  }
  block(pivot,0,height*.77,.428,.164,.15,.045,milk,.02)
  return pivot
+}
+function decimal(){
+ deck()
+ const count=sum(layout)
+ $('counter').textContent=count+' / 10 = '+(count/10).toFixed(1)
+ layout.forEach((lit,j)=>{
+  const x=(j-4.5)*.94
+  block(board,x,.55,2,.88,.19,1.28,lit?(j<arg[0]?blue:mint):navy)
+  if(lit){
+   for(const z of [1.51,2.49])block(board,x,.68,z,.82,.09,.1,aqua)
+   ball(board,x,.69,2,.106,milk,true)
+  }else glint(x,.67,2,.23)
+  const b=target(x,.68,2,.92,1.46,'Tenth '+(j+1),()=>act(j))
+  b.setAttribute('aria-pressed',String(Boolean(lit)))
+ })
+ block(board,0,.6,2,.063,.25,1.47,gold,.015)
+ for(const [x,text] of [[-4.7,'0'],[0,'0.5'],[4.7,'1.0']])label(board,text,x,.24,3.22,.71)
 }
 function deck(){
  block(board,0,.16,2,10,.34,1.53,navy,.16)
@@ -683,7 +754,7 @@ function redraw(){
  renderer.shadowMap.needsUpdate=true
  empty(board);targets=[];tiles=[];pulses=[];focus=-1
  $('targets').replaceChildren();$('tools').replaceChildren()
- ;({paint:chain,chain,bridge,bins:pods,share:pods,value:pods,clock:clockToy,trace,free:playground,balance:compareToy,water:compareToy,sort:sorting,week:days})[mode]()
+ ;({paint:chain,chain,decimal,bridge,bins:pods,share:pods,value:pods,clock:clockToy,trace,free:playground,balance:compareToy,water:compareToy,sort:sorting,week:days})[mode]()
  ready=free?layout.at(-1)[0]===8&&layout.at(-1)[1]===2:complete(index,layout)
  $('go').innerHTML='<svg viewBox="0 0 24 24"><use href="#play"/></svg>'+(won?(index===missions.length-1?'Map':'Next'):ready?'Launch':'Run')
  $('backstep').disabled=!historyStack.length||won||!!demo
@@ -761,10 +832,10 @@ function reset(speak=false){
  $('demo').disabled=false;won=false;demo=run=null;ship.position.y=.36;flames.visible=false
  for(const m of sparkles)m.visible=false
  historyStack=[];score=data.done.length
- const w=world(),num=index-w*5-(w>=8?1:0)+1
+ const w=world(),num=index-starts[w]+1
  if(lastW!==w){makeLand(w);lastW=w}
  track.visible=!free
- $('world').textContent=free?'Orbit Rails':worlds[w][0]+'  ·  '+num+' / '+(w===7||w===10?6:5)
+ $('world').textContent=free?'Orbit Rails':worlds[w][0]+'  ·  '+num+' / '+worldSize(w)
  $('mission').textContent=free?'Free build':missions[index][1]
  $('buildMode').querySelector('span').textContent=free?'Lessons':'Build'
  mode=free?'free':missions[index][0];arg=missions[index][2]
@@ -841,7 +912,7 @@ function launch(){
  const points=free?layout.map(spot):mode==='trace'?layout.map(j=>new V(arg[j][0]*1.55,.56,2+arg[j][1])):null
  const curve=points?new T.CatmullRomCurve3(points):null
  const timing=points?points.slice(1).map((p,i)=>free&&layout[i][2]===2?.108:free?.28:.39):[]
- run={t:0,curve,timing,duration:curve?sum(timing):['chain','paint','bridge'].includes(mode)?4.05:2.42}
+ run={t:0,curve,timing,duration:curve?sum(timing):['chain','paint','bridge','decimal'].includes(mode)?4.05:2.42}
  if(!ready&&!free){
   const g=goal(index),j=layout.findIndex((x,k)=>mode==='paint'?x!==g[k]:mode==='bridge'?!x:!!x!==!!g[k])
   const bad=j<0?layout.length-1:j
@@ -942,8 +1013,8 @@ function openMap(){
  worlds.forEach(([name,col,desc],w)=>{
   const a=document.createElement('article');a.innerHTML='<span style="color:'+col+'"><i></i>'+(w+1)+' · '+name+'</span><small>'+desc+'</small>'
   if(w===world())a.className='current'
-  for(let j=0;j<(w===7||w===10?6:5);j++){
-   const i=w*5+j+(w>=8?1:0),b=document.createElement('button')
+  for(let j=0;j<worldSize(w);j++){
+   const i=starts[w]+j,b=document.createElement('button')
    b.title=missions[i][1];b.ariaLabel=b.title
    b.textContent=data.done.includes(i)?'✓':j+1;b.className=i===index?'now':data.done.includes(i)?'done':''
    b.onclick=()=>{free=false;index=data.level=i;show('playing');reset(true)}

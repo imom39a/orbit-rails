@@ -128,3 +128,4 @@ header,footer{z-index:2}
  #tools{padding:.4em;gap:.25em}
  #tools button{padding:0 .45em}
 }
+#music[aria-pressed=false]{opacity:.62}#music[aria-pressed=false]::after{content:"";position:absolute;width:1.9em;height:.17em;background:white;rotate:45deg;box-shadow:0 2px #131b45}#music{position:relative}

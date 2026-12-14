@@ -1,10 +1,12 @@
 # Orbit Rails
 
-Build a chain reaction with Pip, send a marble through a space station and launch a rocket. The campaign has 57 hands-on missions. Free Build lets you experiment on a separate board.
+Build a chain reaction with Pip, send a marble through a space station and launch a rocket. The campaign has 62 hands-on missions. Free Build lets you experiment on a separate board.
 
 ## Start playing
 
 Open **Super + Space → Game Vibes → Orbit Rails**. Choose **Show me** to watch Pip model a build. Pip returns your pieces afterwards so you can try it yourself. Tap the robot to hear the instruction again.
+
+The original background music starts with your first interaction and gets quieter when Pip talks. Tap the music note to turn music off without muting Pip. The speaker controls all sound.
 
 For the first flight, place three dominoes. Run a chain with a gap and watch where it stops. Fill the gap and launch. Let the child explain what changed before going on. A short session with one idea is enough.
 
@@ -30,6 +32,7 @@ First demonstrate, then let the child experiment, then change the materials and 
 | Eclipse Reef | Parity, constraints, totals and differences | Move one block between equal piles. Why is the gap now two? |
 | Cargo Bay | Balance and capacity | Pour equal amounts into wide and narrow transparent cups. |
 | Discovery Dome | Solids, data, days and counting to 100 in twenties | Sort objects by shape, then sort the same objects by color. |
+| Decimal Dock | Tenths, half, addition, subtraction and one whole | Line up ten dominoes. Turn five over. What part of the line changed? |
 
 This is an original early-math sequence with introductory reasoning challenges. It does not cover an entire school or Olympiad syllabus. The worlds share a space-station layout. Marble motion follows modeled paths, with rule-based dominoes, gravity effects and cargo interactions. This is not a rigid-body physics simulator.
 
@@ -37,7 +40,7 @@ This is an original early-math sequence with introductory reasoning challenges. 
 
 Open index.html in a WebGL 2 browser or serve this folder locally. No account or network is required. The narration is synthetic English generated offline with Kokoro using the af_heart voice. The scripts and mission rules are in course.js. Audio lives in voice/. Three.js and Fredoka licenses are included.
 
-Run `node test.mjs` to check the 57 demonstrations, representative rules and voice files. To refresh the installed copy, copy index.html, style.css, course.js, icon.svg, three.min.js, the woff2 font and the voice directory into ~/Games/vibes/orbit-rails/.
+Run `node test.mjs` to check the 62 demonstrations, representative rules and voice files. To refresh the installed copy, copy index.html, style.css, course.js, icon.svg, three.min.js, the woff2 font and the voice directory into ~/Games/vibes/orbit-rails/.
 
 ## Phones and iPads
 

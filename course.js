@@ -75,6 +75,16 @@ missions.push(
  ['value','Count to a hundred',[[0,0],[5,0],[20,1]],'Build a hundred with bundles of twenty.','A bundle of twenty is two tens. Count twenty, forty, sixty, eighty, one hundred.','Five twenties make a hundred. That is ten tens!']
 )
 
+worlds.push(['Decimal Dock','#71f7f0','Decimals & tenths'])
+// A fully charged rail is one whole. Keep measurements in integer tenths.
+missions.push(
+ ['decimal','One tenth',[0,1],'Tap one piece to light up one tenth of the rail.','The rail has ten equal pieces. Each piece is one tenth. Watch the number change.','One tenth is zero point one. The one after the dot counts tenths.'],
+ ['decimal','Half a rail',[0,5],'Light up half the rail. Stop at the middle stripe.','Count five pieces from the left. Five more would fill the other half.','Five tenths is zero point five. That is half of one whole!'],
+ ['decimal','More power',[3,7],'Three tenths are glowing. Light four more.','Keep the three blue pieces. Add four more, one at a time.','Three tenths plus four tenths makes seven tenths. Zero point seven!'],
+ ['decimal','Save some fuel',[8,6],'Eight tenths are glowing. Tap two lit pieces to switch them off.','Each piece you turn off takes away one tenth. Count down from eight to six.','Zero point eight minus zero point two leaves zero point six.'],
+ ['decimal','One whole',[7,10],'Complete the rail. Light every piece to make one whole.','Seven tenths are lit. Fill the three dark spaces and watch what happens at ten.','Ten tenths make one whole! One point zero is the same as one.']
+)
+
 const lines={
  intro:'Hi, I’m Pip! Let’s build a track and send our little rocket into space.',
  ready:'Ready! Tap the green button to roll the marble.',
@@ -82,13 +92,15 @@ const lines={
  retry:'Try moving the pieces. Tap my play button and I’ll show you how.',
  demo:'Now you try!',
  free:'Tap neighboring tiles to lay track. Turn corners, add dominoes, then roll your marble!',
- end:'We did it! You explored all eleven worlds. Let’s build a new track together.'
+ end:'We did it! You explored all twelve worlds. Let’s build a new track together.'
 }
 missions.forEach((m,i)=>['start','teach','win'].forEach((key,j)=>lines[i+key]=m[3+j]))
 ;['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve'].forEach((v,i)=>lines[i]=v+'!')
 if(typeof module!=='undefined')module.exports={missions,worlds,lines}
+function tenths(n){return Array.from({length:10},(_,j)=>Number(j<n))}
 function initial(i){
  const [mode,,arg]=missions[i]
+ if(mode==='decimal')return tenths(arg[0])
  if(mode==='chain')return Array.from(arg,Number).map(x=>x||0)
  if(mode==='paint')return Array.from(arg,(x,j)=>j<([2,3,3,3,4][i-10])?+x:0)
  if(mode==='bridge')return Array(arg[0]).fill(0)
@@ -100,6 +112,7 @@ function initial(i){
 }
 function goal(i){
  const [mode,,arg]=missions[i]
+ if(mode==='decimal')return tenths(arg[1])
  if(mode==='chain')return Array.from(arg,(v,j)=>i===4||i===7&&j>=4?0:1)
  if(mode==='paint')return Array.from(arg,Number)
  if(mode==='bridge')return [[1,1,1,1],[2,2,2],[3,2],[4,4],[5,5],[3,2,2],[4,4,3]][[15,16,17,18,19,41,44].indexOf(i)].flatMap(n=>[n,...Array(n-1).fill(-1)])
@@ -112,6 +125,7 @@ function goal(i){
 const sum=a=>a.reduce((x,y)=>x+y,0)
 function complete(i,a){
  const mode=missions[i][0],g=goal(i)
+ if(mode==='decimal')return sum(a)===sum(g)
  if(mode==='bridge')return !a.includes(0)&&(![18,19,44].includes(i)||a.filter(x=>x>0).length===g.filter(x=>x>0).length)
  if(mode==='chain')return a.every((x,j)=>!!x===!!g[j])
  return g.length===a.length&&g.every((x,j)=>x===a[j])
@@ -120,6 +134,7 @@ function complete(i,a){
 function change(i,a,j,tool){
  const [mode,,arg]=missions[i],b=[...a]
  switch(mode){
+ case 'decimal':b[j]=1-a[j];break
  case 'sort':if(j===arg[a.length])b.push(j);break
  case 'week':b[0]=(a[0]+1)%7;break
  case 'balance':case 'water':
@@ -160,7 +175,7 @@ function lesson(i){
   for(let k=1;k<=6;k++)g.forEach((v,j)=>{if(v>=k&&a[j]<k)doIt(j)})
  }else{
   const order=[...a.keys()]
-  if([3,4,7].includes(i))order.reverse()
+  if([3,4,7].includes(i)||mode==='decimal'&&sum(a)>sum(g))order.reverse()
   order.forEach(j=>{if(g[j]!==a[j])doIt(j,g[j])})
  }
  return moves
