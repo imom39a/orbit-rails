@@ -2,13 +2,28 @@
 
 Build a 3D marble run, get a rover across a gap, or plan a railway through the stars. Pip guides each experiment with prerecorded speech and playful feedback. All game logic and narration run locally. There is no AI service, microphone, login or API key.
 
+[Roadmap and next playtest](ROADMAP.md)
+
 ## Start playing
 
 Choose a planet on the home screen or tap **Play with Pip** for a math activity. **Continue** returns to a recent activity. Tap the house to come home and tap Pip to hear a prompt again.
 
+- **Marble Factory** has nine delivery jobs, editable machines and a free-build workshop.
 - **Marble Lab** has free building, five editable examples and 14 optional challenges.
 - **Math Galaxy** has six replayable activities. **All lessons** opens the original 62 missions by name, grouped into 12 worlds.
 - **Rail Trails** has seven guided routes and the **Your own railway** workshop.
+
+## Marble Factory World
+
+Open **Marble Factory → Lights on**. Tap the glowing plus by Sunny to finish the rail. Ask who will get the first marble. Tap **One** to check, then **Run** to release the rest. The little counters fill as each friend receives a marble. Finished jobs light up the outposts beside the machine.
+
+- **Build.** Tap a plus or drag from the dispenser. Drag from the middle of an existing rail toward an empty square to make a fork. A tap on a rail shows possible extensions. Tap the purple arrow to set the switch. The arrow points to the next exit.
+- **Experiment.** Send marbles one way, take turns, split them two to one, sort by color or tap the arrows to make a repeating pattern. An edit starts a fresh batch. Use **Erase** to remove a branch from a particular square, **Clear** to start over and **Undo** to restore a change.
+- **Get help.** Tap Pip to replay a prompt. The light bulb gives a clue. The eye shows one working example. Return with **My track** to try it yourself. Watching an example never earns a star or changes your machine.
+- **Choose a job.** Tap the star to revisit any job. **Next** can carry a working machine into the next experiment. In **Mix it up**, run three differently ordered loads through one unchanged machine. The streak restarts when you edit or leave.
+- **Invent.** Tap the wrench for **My factory**. Tap the marble strip to change the colors and the quantity from one to twelve. Each job and the free workshop have separate designs, saved in this browser. Use the same site address to return.
+
+Factory rails move marbles along a directed grid. Each square has one incoming rail and up to two exits. Branches cannot cross, merge or form loops. Switches count their own arriving marbles. The physics experiments with gravity and jumps are in Marble Lab.
 
 ## Math Galaxy
 
@@ -93,11 +108,12 @@ This is an original early-math sequence with introductory reasoning challenges. 
 Open `index.html` in a WebGL 2 browser or serve this folder locally. No install or build step is required. English narration was generated offline with Kokoro using the af_heart voice. Three.js and Fredoka licenses are included.
 
 - `atlas.js`, `atlas.css` and `worlds.js` draw the home screen and destination menus.
+- `factory.js` holds jobs, routing and switch rules. `factory-view.js` draws the 3D board. `factory-ui.js` and `factory.css` handle controls. `factory-lines.js` contains spoken prompts.
 - `galaxy.js` generates puzzles and chooses difficulty. `course.js` holds lesson rules and shared moves.
 - `lab.js` models tracks and physics. `challenges.js` chooses and checks building goals.
 - `index.html` and `style.css` handle the 3D scenes and controls. Pip’s new scripts are in `pip.js` and the recordings live in `voice/`.
 
-Run `node test.mjs` to check the 62 lesson demonstrations, generated puzzles and follow-ups at all three levels, adaptive behavior, eight routes, lab physics, challenge solutions, track safety and voice files. Test interactions in a WebGL 2 browser too. For a standalone copy, include `index.html`, all CSS and JS files, `icon.svg`, `touch.png`, the WOFF2 font and the entire `voice/` folder.
+Run `node test.mjs` to check factory jobs and switches, the 62 lesson demonstrations, generated puzzles and follow-ups at all three levels, adaptive behavior, eight routes, lab physics, challenge solutions, track safety and voice files. Test interactions in a WebGL 2 browser too. For a standalone copy, include `index.html`, all CSS and JS files, `icon.svg`, `touch.png`, the WOFF2 font and the entire `voice/` folder.
 
 ## Phones and iPads
 

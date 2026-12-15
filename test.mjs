@@ -233,3 +233,5 @@ assert.equal(challenges.options(p,{...lab.fresh(1),height:4},lab)[0],'loop')
 assert.equal(challenges.options(p,lab.fresh(3),lab)[0],'chain')
 assert.equal(challenges.options(p,{...lab.fresh(4),height:4},lab)[0],'combo')
 console.log('Optional follow-ups and contextual build suggestions passed.')
+
+await import('./test-factory.mjs')

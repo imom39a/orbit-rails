@@ -12,7 +12,7 @@ const Worlds=(()=>{
  const green=['#fbff94','#92f664','#12c69d','#055280']
  const orange=['#fff791','#ffbd44','#ff7537','#9e245b']
  const pink=['#ffc6d9','#ff7fbb','#dd4299','#652389']
- const palettes={math:green,build:purple,train:orange,bridge:blue,song:pink,share:purple,hop:green,path:orange,sort:blue}
+ const palettes={factory:blue,math:green,build:purple,train:orange,bridge:blue,song:pink,share:purple,hop:green,path:orange,sort:blue}
  const stops=colors=>colors.map((col,i)=>`<stop offset="${i/(colors.length-1)}" stop-color="${col}"/>`).join('')
  const cube=(x,y,a,text,c1,c2,s=1)=>g(x,y,a,
   rect(-30,-26,64,64,12,'#25146855')+rect(-31,-31,63,64,12,c2)+rect(-31,-34,60,59,11,c1)+
@@ -24,6 +24,18 @@ const Worlds=(()=>{
  const crystal=(x,y,a,s)=>g(x,y,a,path('M-11 0L-15-32 0-55 14-32 11 0Z','#37bef6')+path('M-15-32L0-55-3-27-11 0Z','#bafcff')+path('M-3-27L14-32 11 0-11 0Z','#5771ef')+path('M-3-27L14-32 11 0Z','#8834be'),s)
  function motif(name){
   switch(name){
+   case 'factory':return crystal(52,119,-46,.9)+crystal(249,123,53,1)+
+    g(145,93,-6,
+     rect(-95,-17,188,69,15,'#4b2989')+rect(-92,-23,182,68,13,'#ff8444')+
+     rect(-99,-27,198,15,7,'#ffe461')+rect(-93,25,181,14,6,'#dc4257')+
+     rect(-65,-72,61,49,12,'#b8faff')+rect(-59,-66,49,41,8,'#5070cc')+
+     orb(-46,-42,14,'gold')+orb(-23,-41,14)+orb(-36,-62,13)+
+     rect(-72,-78,76,11,5,'#fff9b8')+rect(-68,-71,7,37,3,'#fff9')+
+     rect(30,-57,30,34,5,'#5b46c3')+rect(23,-65,44,13,6,'#ffce20')+
+     circle(51,-80,9,'#a5efff')+circle(67,-90,14,'#ecffff')+circle(86,-95,9,'#ecffff')+
+     rect(-78,-5,102,30,15,'#2a2264')+orb(-61,10,12)+orb(-30,10,12,'gold')+orb(1,10,12)+
+     g(61,10,0,seq(8,i=>g(0,0,i*45,rect(-7,-40,14,20,2,'#fff7ab')))+circle(0,0,32,'#ffef75')+circle(0,0,20,'#ff9525')+circle(0,0,13,'#6130b5'))
+    )+star(40,37,.76)+star(267,81,.55)
    case 'math': return tree(62,112,-44,1)+tree(38,139,-67,.7)+tree(230,110,42,1.2)+tree(249,136,58,.81)+
     cube(149,59,6,'2','#ffb520','#e96a20',1.12)+cube(110,107,-12,'1','#418dff','#3341ac',1.07)+cube(183,106,12,'3','#ff635f','#c32c68',1.07)+
     g(56,48,-17,path('M-10 0H10M0-10V10','#ffde42',9))+
@@ -53,7 +65,7 @@ const Worlds=(()=>{
  let serial=0
  function planet(name) {
   const prefix='p'+serial+++'-', colors=palettes[name]
-  const ring=name==='math'||name==='train'||name==='build'
+  const ring=name==='factory'||name==='math'||name==='train'||name==='build'
   const angle=name==='train'?14:-14
   const arc=(front)=>g(150,154,angle,
    [139,150].map((r,i)=>path(`M-${r} 0A${r} ${r*.29} 0 0 ${front?0:1} ${r} 0`,i?'#fff19d':'#ffc432',i?2:11)).join('')+

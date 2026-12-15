@@ -34,9 +34,9 @@ function createAtlas({math,start,play,listen,mute,music,pickLesson,pickTrail,arc
   const title={math:'Math Galaxy',archive:'All lessons',trails:'Rail Trails'}[page]
   const pip=button('listen','Listen to Pip',Worlds.mascot+'<span>'+icon('sound')+'</span>','spacePip')
   if(isHome){
-   body=logo+ribbon+'<div class="destinations">'+destination('build','Marble Lab')+destination('math','Math Galaxy')+destination('train','Rail Trails')+'</div>'+
+   body=logo+ribbon+'<div class="destinations">'+destination('factory','Marble Factory')+destination('build','Marble Lab')+destination('math','Math Galaxy')+destination('train','Rail Trails')+'</div>'+
     '<div class="dock">'+pip+button('start',resume?'Continue':'Play with Pip',icon('play')+'<span>'+(resume?'Continue<small>'+resume+'</small>':'Play with Pip')+'</span>','sunButton')+'</div>'
-   actions={build:()=>play('build'),train:trails,math}
+   actions={factory:()=>play('factory'),build:()=>play('build'),train:trails,math}
   }else if(isMath){
    const tiles=Object.entries(Galaxy.planets).map(([key,[name,sub]])=>{
     actions[key]=()=>play(key)

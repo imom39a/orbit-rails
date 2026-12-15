@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 root = Path(__file__).resolve().parent
 assets = {p:root/p for p in [
     'index.html', 'course.js', 'lab.js', 'style.css', 'three.min.js',
+    'factory.js', 'factory-lines.js', 'factory-view.js', 'factory-ui.js', 'factory.css',
     'atlas.css', 'atlas.js', 'worlds.js', 'galaxy.js', 'challenges.js', 'pip.js',
     'touch.png', 'icon.svg', 'fredoka-latin-600-normal.woff2'
 ]}

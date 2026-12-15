@@ -4,7 +4,9 @@
 <script src="three.min.js"></script><script src="course.js"></script><script src="lab.js"></script>
 <script src="pip.js"></script><script src="galaxy.js"></script><script src="challenges.js"></script>
 <script src="worlds.js"></script><script src="atlas.js"></script>
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="atlas.css"></head><body>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="atlas.css"><script src="factory.js"></script><script src="factory-lines.js"></script>
+<script src="factory-view.js"></script><script src="factory-ui.js"></script>
+<link rel="stylesheet" href="factory.css"></head><body>
 <svg style="position:absolute;width:0;height:0"><defs>
 <g id="sound" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path fill="currentColor" stroke-linejoin="round" d="M3 9H6L11 5V19L6 15H3Z"/><path d="M15 9Q18 12 15 15M18 5Q25 12 18 19"/></g>
 <g id="atlas" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"><path d="M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22ZM9 2V19M15 5V22"/></g>
@@ -12,6 +14,7 @@
 <path id="undo" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6" d="M9 4L3 10L9 16M4 10H14Q21 10 21 16V19"/>
 </defs></svg>
 <main id="sky" hidden></main>
+<main id="factory" hidden></main>
 <div id="gameUI"><header>
 <button id="map" aria-label="Home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M1 11L12 1L23 11V13H20V22H14V15H10V22H4V13H1Z"/></svg></button>
 <div id="heading"><small id="world"></small><strong id="mission"></strong></div>
@@ -179,7 +182,7 @@ let _inStep = false;
 const isHeld = action => ACTIONS[action].some(code => _held.has(code));
 const wasPressed = action => ACTIONS[action].some(code => (_inStep ? _stepPressed : _pressed).has(code));
 addEventListener('keydown', event => {
-  if((event.code==='Enter'||event.code==='Space') && (state==='sky'||state==='paused') && document.activeElement?.tagName==='BUTTON')return
+  if((event.code==='Enter'||event.code==='Space') && (state==='sky'||state==='paused'||state==='factory') && document.activeElement?.tagName==='BUTTON')return
   if (Object.values(ACTIONS).flat().includes(event.code)) event.preventDefault();
   const moving = ['left', 'right', 'up', 'down'].some(action => ACTIONS[action].includes(event.code));
   if (!event.repeat || (KEY_REPEAT && moving)) { _pressed.add(event.code); _stepPressed.add(event.code); }
@@ -540,11 +543,12 @@ data.trip??=8;data.trips??=[];data.builds??={7:data.path}
 let index=data.level,free=data.inYard??(data.level===0),layout=[],mode,arg,tool,historyStack=[],focus=-1,demo=null,run=null,won=false
 let model=[],buttons=[],words='',audioClip=new Audio(),lastW=0,age=0,ghost,ready=false,focusMarker
 const clone=a=>JSON.parse(JSON.stringify(a))
-Object.assign(lines,PipLines)
+Object.assign(lines,PipLines,FactoryLines)
+const millBook=Factory.book(FIXED_SEED?null:saved.get('factory-v1',null))
 const journal=data.galaxy??={skills:{},boards:{}}
 const skill=key=>Galaxy.profile(journal.skills,key)
 let flight=null,attempt=null,quest=null,extra=null
-const total=()=>data.done.length+data.trips.length+Object.values(journal.skills).reduce((n,p)=>n+p.wins,0)
+const total=()=>millBook.done.length+data.done.length+data.trips.length+Object.values(journal.skills).reduce((n,p)=>n+p.wins,0)
 function persist(){
  if(!FIXED_SEED)saved.set('expedition',data)
 }
@@ -592,7 +596,7 @@ function scoreMusic(){
  if(!_audio)return
  if(!bus){bus=_audio.createGain();bus.gain.value=0;bus.connect(_audio.destination)}
  const now=_audio.currentTime
- const level=(!musicOn||_muted||document.hidden||!['playing','sky'].includes(state))?0:audioClip.paused?.34:.085
+ const level=(!musicOn||_muted||document.hidden||!['playing','sky','factory'].includes(state))?0:audioClip.paused?.34:.085
  if(lastGain!==level){
   bus.gain.setTargetAtTime(level,now,level>lastGain?.22:.045)
   lastGain=level
@@ -2011,7 +2015,22 @@ function playLesson(i){
  journal.last='archive'
  free=false;index=data.level=i;show('playing');reset(true)
 }
+const factoryWorld=createFactoryUI({
+ book:millBook,$,wasPressed,voice,sound,
+ graphics:{scene,renderer,group,shape,block,ring,cyl,ball,tube,cached,empty},
+ save:()=>{if(!FIXED_SEED)saved.set('factory-v1',millBook)},
+ home:()=>openAtlas('home'),
+ muted:()=>_muted,
+ toggle:()=>{_muted=!_muted;saved.set('muted',_muted);if(_muted)audioClip.pause()},
+ musicOn:()=>musicOn, toggleMusic:()=>{musicOn=!musicOn;saved.set('music',musicOn);musicButton()}
+})
 function playPlanet(choice,resume=false){
+ if(choice==='factory'){
+  journal.last='factory';persist()
+  show('factory')
+  factoryWorld.enter()
+  return
+ }
  if(choice==='build'){
   if(journal.quest&&!journal.quest.complete)return resumeQuest()
   chooseRoute(8);return
@@ -2031,6 +2050,7 @@ function playPlanet(choice,resume=false){
 }
 function resumeTarget(){
  const last=journal.last??(data.inYard?(data.trip===8?'build':'trails'):data.layouts[data.level]||data.done.length?'archive':null)
+ if(last==='factory')return ['Marble Factory',()=>playPlanet('factory')]
  if(last==='archive'){
   const j=data.done.includes(data.level)?nextLesson(data.level):data.level
   if(j!==-1)return [missions[j][1],()=>playLesson(j)]
@@ -2046,7 +2066,7 @@ function resumeTarget(){
  return [null,()=>playPlanet('mix')]
 }
 let page='home'
-const pageClip=()=>({home:'pipHome',math:'pipMath',archive:'pipArchive',trails:'pipTrails'})[page]
+const pageClip=()=>({home:'millHome',math:'pipMath',archive:'pipArchive',trails:'pipTrails'})[page]
 function backAtlas(){if(page!=='home')openAtlas(page==='archive'?'math':'home')}
 const renderAtlas=createAtlas({
  math:()=>openAtlas('math'),back:backAtlas,play:playPlanet,start:()=>resumeTarget()[1](),
@@ -2231,7 +2251,10 @@ $('best').textContent = best === null ? '—' : formatScore(best);
 
 function show(next) {
   $('list').replaceChildren();$('pauseMenu').hidden=false;$('panelTitle').textContent='Orbit Rails';
+  if(state==='factory'&&next!=='factory')factoryWorld.leave()
   state = next;
+  $('factory').hidden=next!=='factory'
+  $('gameUI').hidden=next==='factory'
   $('sky').hidden=next!=='sky'
   $('gameUI').inert=next!=='playing'
   $('list').className=''
@@ -2268,6 +2291,12 @@ function frame() {
   const dt = Math.min(_clock.getDelta(), 0.18);       // a hidden window must not leap ahead
 
   if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
+  if(state==='factory'){
+    factoryWorld.frame(dt)
+    _pressed.clear();_clicks.clear();_stepPressed.clear();_stepClicks.clear()
+    _accumulator=0
+    return
+  }
   if(state==='sky'){
     if(wasPressed('pause'))backAtlas()
     if(wasPressed('mute')){if(_muted)audioClip.pause();refreshAtlas()}

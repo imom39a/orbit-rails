@@ -1,0 +1,221 @@
+/* The four destinations share a single tap target per planet. */
+#sky.home .destinations{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1vw;top:31%;width:min(98vw,195dvh)}
+#sky.home .destination{transform:none;width:100%;order:0;grid-column:auto}
+#sky.home .destination:is(.build,.math){transform:translateY(-8%)}
+#sky.home .destination strong{font-size:min(1.24em,2.2vw);padding:.38em .7em;gap:.35em}
+#sky.home .factory{--accent:#a2f9ff;--mid:#169feb;--edge:#1342a0}
+#sky.home .dock{bottom:5%}
+@media (max-aspect-ratio:6/5){
+ #sky.home .destinations{width:min(84vw,58dvh);grid-template-columns:1fr 1fr;top:20%;gap:1.9dvh 3.5vw}
+ #sky.home .destination:is(.build,.math){transform:none}
+ #sky.home .wordmark{width:min(67vw,51dvh);top:3.6%}
+ #sky.home .destination strong{font-size:min(1.28em,3.9vw,2.47dvh)}
+ #sky.home .dock{bottom:2.6%}
+}
+@media (max-aspect-ratio:3/4){
+ #sky.home .destinations{width:min(98vw,59dvh);top:23%;gap:3dvh 1vw}
+ #sky.home .wordmark{width:min(85vw,50dvh);top:8%}
+ #sky.home .destination strong{font-size:min(1.27em,4.25vw)}
+}
+@media (max-height:690px) and (max-aspect-ratio:3/4){
+ #sky.home .destinations{width:min(97vw,56dvh);top:22%;gap:2dvh 1vw}
+ #sky.home .wordmark{top:8%;width:min(75vw,44dvh)}
+}
+@media (min-aspect-ratio: 6/5) and (max-height:490px){
+ #sky.home .destinations{width:min(95vw,181dvh);top:29%}
+ #sky.home .dock{bottom:2%}
+}
+#factory{
+ --fu:clamp(14px,min(1.49vw,2.3dvh),25px);
+ --inset:max(2.3vw,env(safe-area-inset-left),env(safe-area-inset-right));
+ font-size:var(--fu);position:fixed;inset:0;z-index:5;
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;
+ padding:max(2.6dvh,env(safe-area-inset-top)) var(--inset) max(2.6dvh,env(safe-area-inset-bottom));
+ color:#fff;overflow:hidden;
+}
+#factory button{font-size:inherit;border:2px solid #97bbff70;background:linear-gradient(#414f99,#242763);min-width:2.85em;min-height:2.85em;height:auto;padding:.45em .8em;border-radius:1.5em;box-shadow:inset 0 .12em #c4ecff22,0 .19em #131442,0 .28em .42em #0b0b3a66}
+#factory button:hover{scale:1.035;border-color:#fff}
+#factory button:active{scale:.97}
+#factory button:focus-visible{outline:3px solid #fff78b;outline-offset:3px}
+#factory svg{display:block;fill:currentColor;pointer-events:none}
+#factory button.off{opacity:.5}
+#factory button.chosen{background:linear-gradient(#15cdec,#3267f3);border-color:#bfffff;box-shadow:0 .2em #15257d,0 0 .75em #46ffffaa}
+.fBar,.fDock,.fTools,.fActions,.fQuantity,.fMix,.fProgram>div{display:flex;align-items:center;gap:.63em}
+.fBar,.fTools,.fDock{position:relative;z-index:3}
+.fBar{min-height:3.1em}
+.fSpace{flex:1}
+.fTitle{line-height:1.06;margin-left:.25em;white-space:nowrap;text-shadow:0 .13em #190f4e}
+.fTitle small,.fTitle strong{display:block}
+.fTitle small{color:#83f7ff;text-transform:uppercase;letter-spacing:.1em;font-size:.73em}
+.fTitle strong{font-size:1.62em;margin-top:.07em}
+#factory #fHome{background:linear-gradient(#937dff,#5935e4);border-color:#b7abff;box-shadow:0 .19em #391787}
+#factory #fHome,#factory #fAudio,#factory #fMusic,#factory #fClear,#factory #fUndo,#factory #fClose{padding:0}
+#fHome svg{fill:white!important}
+#fJobs svg,#fHint svg{color:#ffe259}
+#fFree svg,#fWatch svg{color:#88f7ff}
+#fCut svg,#fClear svg{color:#ffa7bd}
+#fStage{min-height:0}
+#fGrid{position:fixed;inset:0}
+#factory .fCell{position:fixed;translate:-50% -50%;background:transparent;border:0;box-shadow:none;border-radius:.6em;padding:0;min-width:0;min-height:0;width:var(--cell);height:var(--row);font-size:var(--cell)}
+#factory .fCell:hover,#factory .fCell:active{scale:1}
+#factory .fCell.selected{box-shadow:inset 0 0 0 .037em #fff4a5;background:#ffeb7522}
+#factory .fCell *{pointer-events:none}
+#factory .fCell.fallen{background:#ff6a7844;box-shadow:inset 0 0 0 .028em #ffaf8e}
+#factory.fMoving #fGrid,#factory.fLesson #fGrid{pointer-events:none}
+#factory .fPlus,#factory .fMinus,#factory .fGate{
+ position:relative;display:grid;place-items:center;width:.55em;height:.55em;min-width:24px;min-height:24px;border:.035em solid white;border-radius:50%;background:linear-gradient(#71ffc9,#00d392);color:#0a465a;box-shadow:0 .043em #066778,0 .092em .08em #160e5177;
+}
+#factory .fPlus svg,#factory .fMinus svg{width:81%;height:81%}
+.fPlus svg path,.fMinus svg path{stroke-width:4.4}
+#factory .fMinus{color:white;background:#fd596c;box-shadow:0 .043em #8d285b}
+#factory .fGate{width:.62em;height:.62em;background:linear-gradient(#d17dff,#782ae0);color:white;box-shadow:0 .05em #471783,0 .11em .1em #2f176988;translate:0 -.09em}
+.fGate small{font-size:.27em;display:grid;place-items:center;width:1.2em;height:1.2em;border-radius:50%;background:#262457;position:absolute;top:-.35em;right:-.45em;color:#ffef89}
+.fGate small svg{width:85%;height:85%}
+#factory .fGate .fArrow{font-size:.38em}
+#factory.fMoving .fGate{translate:-.32em -.32em;scale:.67}
+.fArrow{display:inline-block;height:1.19em;width:1.19em;line-height:1;color:inherit}
+#factory .fArrow svg{width:100%;height:100%}
+.fArrow path{stroke-width:3.9}
+.fArrow.down{rotate:90deg}
+.fArrow.left{rotate:180deg}
+.fArrow.up{rotate:-90deg}
+.fBin{
+ position:fixed;translate:-50% -50%;font-size:clamp(14px,var(--cell)*.23,27px);background:linear-gradient(#203065,#161b50);
+ min-width:5.3em;padding:.32em .5em .43em;border:.107em solid var(--bin);
+ border-radius:1em;color:white;box-shadow:0 .2em #100d3b,0 .35em .65em #0c0a3399;line-height:1;pointer-events:none
+}
+.fBin span,.fBin div{display:flex;justify-content:center;align-items:center;gap:.25em}
+.fBin span{white-space:nowrap}
+.fBin div{font-size:.72em;gap:.16em;margin:.31em auto 0;flex-wrap:wrap;max-width:6.8em}
+.fBin div:empty{display:none}
+.fBin.full{border-color:#99ff7f;box-shadow:0 0 .8em #83ff9077}
+.fBin.wrong{border-color:#ff7b93}
+.fBin svg{width:.94em;height:.94em;color:#a7ff53}
+.bin0{--bin:#4fc7ff}
+.bin1{--bin:#ffc440}
+.bin2{--bin:#4dffc7}
+.fDot{display:inline-block;flex-shrink:0;width:.95em;height:.95em;border-radius:50%;border:.064em solid #ffffff91;box-shadow:0 .083em .14em #0005}
+.fDot.b{background:radial-gradient(circle at 33% 25%,white 5%,#8affff 12%,#06a1ff 38%,#1653d5 74%)}
+.fDot.g{background:radial-gradient(circle at 33% 25%,white 5%,#fff17f 12%,#ffbf20 42%,#f06316 77%)}
+.fDot.empty{background:#070f35;border-color:#8298c2}
+.fDot.sent{opacity:.25}
+@keyframes fGuide{50%{scale:1.16;filter:drop-shadow(0 0 .14em #78ffb9)}}
+#factory .guide .fPlus,#factory #fHint.guide{animation:fGuide 1.4s infinite}
+.fTools{justify-self:center;gap:.42em;border:1px solid #8590df75;background:#121841d9;border-radius:2em;padding:.37em;box-shadow:0 .28em .45em #07062b4d}
+#factory .fTools button{font-size:.92em;min-height:2.65em}
+#factory #fFeed,#fCost{background:#0b133b;border:1px solid #b7d7ff66;border-radius:2em;box-shadow:inset 0 2px 5px #0006;display:flex;align-items:center;gap:.24em;opacity:1;min-height:2.5em;font-size:1em;padding:0 .7em;white-space:nowrap}
+#factory #fFeed:disabled{cursor:default}
+#fFeed b{font-size:1.17em;margin-right:.32em}
+#fFeed svg{height:1em;width:1em;color:#8bffd9}
+#fCost{color:#aefdf6}
+#fCost.over{color:#ffb18a}
+#fFeed.long .fDot{font-size:.85em}
+.fDock{margin-top:1.1em;min-height:4.55em}
+#factory #fPip{position:relative;min-width:4.7em;height:4.7em;padding:0;background:none;border:0;box-shadow:none}
+#fPip>svg{width:100%;height:100%}
+#fPip span{position:absolute;right:0;bottom:0;border-radius:2em;padding:.22em;background:#6053db;border:2px solid white;font-size:.84em}
+#fSpeech{position:relative;background:#f8faff;color:#19214b;padding:.72em 1.05em;line-height:1.18;border-radius:1.35em;max-width:37em;box-shadow:0 .22em #b3c9f1,0 .36em .75em #0e0f42aa}
+#fSpeech:before{content:'';position:absolute;right:99%;top:45%;border:.5em solid transparent;border-right:.8em solid #f8faff}
+#factory .fActions button,#factory .fAccept{font-size:1.13em;min-height:2.91em;white-space:nowrap}
+#factory #fRun,#factory .fAccept,#factory #fNext{color:#173d37;background:linear-gradient(#c9ff71,#62e54a);border-color:#d3ffa0;box-shadow:inset 0 .14em #eeffcd,0 .23em #218951,0 .42em .68em #10123294;padding-inline:1.45em;font-size:1.3em}
+#factory #fNext,#factory #fReturn{background:linear-gradient(#fff08f,#ffba14);border-color:#fff59b;box-shadow:0 .23em #bd6213;color:#392353}
+#factory #fRun.stopping{color:#fff;background:linear-gradient(#ff7488,#e3326c);border-color:#ffc2cc;box-shadow:0 .2em #a21944}
+#factory #fOne{background:linear-gradient(#5557ba,#413497)}
+#factory.fLesson .fTools{visibility:hidden}
+#factory.fLesson #fOne,#factory.fLesson #fNext,#factory.fLesson #fRun{visibility:hidden;position:absolute;pointer-events:none}
+#fShade{position:fixed;inset:0;z-index:5;background:#080d3bbb;backdrop-filter:blur(7px);display:grid;place-items:center}
+#fShade section{width:min(94vw,33em);background:linear-gradient(145deg,#303579,#151950);padding:1.15em;max-height:92dvh;box-shadow:0 .48em #090a30,0 1em 3em #090a3066}
+#fShade .bar{margin-bottom:.89em}
+#fShade h1{font-size:1.55em;margin:.2em 0}
+#fShade #fClose{width:2.45em;min-width:2.45em;min-height:2.45em}
+.fRules,.fJobs{display:grid;grid-template-columns:1fr 1fr;gap:.62em}
+#factory .fRules button,#factory .fJobs button{border-radius:1.1em;display:flex;flex-direction:column;gap:.33em;padding:.58em .25em}
+#factory .fRules button>div,#factory .fJobs button>div{display:flex;align-items:center;justify-content:center;gap:.25em}
+.fRules button>div{font-size:1.3em}
+.fRules .fDot{font-size:.8em}
+.fProgram{text-align:center;margin-top:1.25em}
+.fProgram small{display:block;font-size:.96em;color:#b8eaff}
+.fProgram>div,.fMix,.fQuantity{margin:.7em auto;justify-content:center;flex-wrap:wrap;gap:.3em}
+#factory .fProgram>div button,#factory .fMix button{padding:0;min-width:2.62em;height:2.68em;min-height:2.68em}
+.fProgram .fArrow{color:#ffdf6d}
+#factory .fMix button{font-size:1.44em}
+.fMix .fDot{font-size:2em}
+.fQuantity{font-size:1.25em}
+.fQuantity button{font-size:.82em!important}
+#factory .fAccept,#factory .fWide{font-size:1.05em;margin:.88em auto 0;min-height:2.7em;width:100%}
+.fJobs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fJobs b{color:#aebcff}
+.fJobs b svg{height:1em!important;color:#ffdf32}
+.fNeed{display:inline-grid;place-items:center;color:#141a45;width:1.42em;height:1.42em;border-radius:50%;background:var(--bin);font-size:.93em}
+#factory .fJobs .earned{border-color:#ffdda4}
+@media(max-width:1050px){
+ #factory{--inset:1.8vw}
+ .fDock{gap:.53em}
+ #fSpeech{max-width:48vw}
+ .fTools{font-size:.98em}
+}
+@media(max-width:800px){
+ #factory .fTools button span,#factory .fBar #fFree span{display:none}
+ #factory .fTools button{min-width:3em;padding:.46em}
+ #factory #fMusic{display:none}
+ #factory #fFeed{padding:0 .45em}
+ #fFeed b{margin-right:.03em}
+ .fActions{gap:.4em}
+ #factory .fActions button{font-size:1.03em}
+ #factory #fRun,#factory #fNext{font-size:1.13em;padding-inline:1em}
+}
+@media(max-width:640px) and (orientation:portrait){
+ #factory{--inset:2.8vw;--fu:clamp(13px,3.6vw,18px);padding-top:max(1.9dvh,env(safe-area-inset-top))}
+ .fBar{gap:.34em}
+ #factory .fBar button{min-width:2.78em;min-height:2.86em;padding:0 .54em}
+ .fTitle{margin-left:.11em}
+ .fTitle strong{font-size:1.25em}
+ .fTitle small{font-size:.61em}
+ #factory #fJobs span{display:none}
+ #factory #fJobs{padding:0}
+ .fTools{font-size:.98em;gap:.21em;border-radius:1.55em;padding:.28em}
+ #factory .fTools button{padding:.29em;min-width:2.82em;min-height:2.93em;font-size:.92em}
+ #factory #fFeed{font-size:.89em;gap:.16em;min-height:2.97em}
+ #factory #fFeed.long{display:grid;grid-template-columns:auto auto repeat(6,1fr);row-gap:.06em}
+ #factory #fFeed.long svg,#fFeed.long b{grid-row:span 2}
+ #fCost{position:absolute;bottom:calc(100% + .4em);min-height:1.97em;font-size:.9em}
+ .fDock{margin-top:.8em;display:grid;grid-template-columns:auto 1fr;column-gap:.76em;row-gap:.87em}
+ .fDock>.fSpace{display:none}
+ #factory #fPip{min-width:3.5em;width:3.5em;height:3.5em}
+ #fSpeech{padding:.58em .8em;max-width:none;min-height:3.7em;display:flex;align-items:center}
+ .fActions{grid-column:1/-1;gap:.76em;justify-content:center}
+ #factory .fActions button{min-height:3em;min-width:7em}
+ #factory #fRun{min-width:9em}
+ .fBin{font-size:clamp(12px,3.5vw,17px);min-width:4.6em}
+ #fShade section{padding:.9em}
+ .fJobs{gap:.48em}
+ .fJobs strong{font-size:.88em}
+ .fNeed{font-size:.84em}
+}
+@media(max-width:369px) and (orientation:portrait){
+ #factory{--fu:12px}
+ #factory .fTools button{min-width:2.69em}
+ #factory #fFeed.long{font-size:.78em}
+ #factory #fFeed{font-size:.82em}
+ .fBin{font-size:11px}
+}
+@media(max-height:490px) and (orientation:landscape){
+ #factory{--fu:clamp(11px,3.1dvh,14px);--inset:1.4vw;padding-block:1.8dvh}
+ .fBar{min-height:2.75em}
+ .fTitle strong{font-size:1.3em}
+ #factory .fTools{position:absolute;left:2.2vw;top:calc(50% - 8.7em);flex-direction:column;gap:.31em;font-size:1.02em;padding:.28em}
+ #factory .fTools button span{display:none}
+ #factory .fTools button{padding:0;min-height:2.84em;min-width:2.84em}
+ #factory #fFeed,#factory #fCost{position:fixed;top:2dvh;left:50%;translate:-50%;min-height:2.62em}
+ #factory #fCost{left:auto;right:2vw;top:15dvh;translate:0;min-height:2.18em}
+ .fBin{font-size:clamp(10px,3.18dvh,14px)}
+ .fDock{margin-top:0;min-height:3.65em;grid-row:4}
+ #factory #fPip{height:3.5em;min-width:3.5em;width:3.5em}
+ #fSpeech{padding:.46em .73em;max-width:51vw;font-size:1em}
+ #factory #fMusic{display:none}
+ #factory #fJobs span,#factory #fFree span{display:none}
+ #factory #fJobs,#factory #fFree{padding:0}
+}
+@media(prefers-reduced-motion:reduce){
+ #factory .guide .fPlus,#factory #fHint.guide{animation:none}
+}
